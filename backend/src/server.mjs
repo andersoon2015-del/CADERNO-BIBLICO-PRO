@@ -9,7 +9,7 @@ import {Pool} from 'pg';
 import {z} from 'zod';
 import {createPlaybackRouter} from './playback.mjs';
 
-const {DATABASE_URL,JWT_SECRET,ADMIN_ORIGIN='http://localhost:3000',PORT='4000'}=process.env;
+const {DATABASE_URL,JWT_SECRET,ADMIN_ORIGIN='http://localhost:5173',PORT='4000'}=process.env;
 if(!DATABASE_URL||!JWT_SECRET||JWT_SECRET.length<32) throw Error('Configure DATABASE_URL e JWT_SECRET (32+ caracteres)');
 const db=new Pool({connectionString:DATABASE_URL});
 const app=express(); app.use(helmet()); app.use(express.json({limit:'100kb'}));
