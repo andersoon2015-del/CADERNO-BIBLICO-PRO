@@ -1,0 +1,8 @@
+name: Compilar APK Android TV (teste)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android-tv-debug.yml'
