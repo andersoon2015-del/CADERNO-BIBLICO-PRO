@@ -11,9 +11,18 @@ Este pacote adiciona uma **primeira base funcional** de API PostgreSQL e painel 
 
 A rota `http://localhost:4000/health` verifica se a API está de pé.
 
+## Reprodução e limite de telas
+- O Android envia `POST /playback/start` com `content_id` e `device_id`; a API autoriza até três sessões ativas por cliente, retornando `session_id` e `stream_url` quando autorizado.
+- A cada 30 segundos, o Android envia `POST /playback/:id/heartbeat`; sessões sem atividade há mais de 90 segundos deixam de contar no limite.
+- Ao sair do player, o Android tenta encerrar usando `POST /playback/:id/stop`.
+- O painel permite consultar e desconectar reproduções ativas pela seção **Clientes → Ver telas**.
+- Migração adicional: `backend/sql/002_playback.sql`. Execute `npm run db:migrate` após atualizar os arquivos.
+- Os testes unitários de limite e URLs estão em `backend/test/playback-policy.test.mjs`; GitHub Actions verifica testes, migração, inicialização da API e compilação da interface web.
+- O sistema ainda usa a URL de mídia fornecida no servidor; para um serviço comercial, é recomendável proteger a distribuição do conteúdo com URLs temporárias ou um gateway apropriado.
+
 ## Limitações importantes
 - O APK compilado para celular usa, por padrão, `http://10.0.2.2:4000`, que funciona apenas no emulador Android. Um celular físico precisa de API acessível em endereço HTTPS.
-- Há login, catálogo publicado, cadastro de clientes, bloqueio, vencimento, cadastro de conteúdos e resumo de administração. **Faltam ainda** importação M3U, pagamentos, EPG, favoritos, controle de três telas e autorização de reprodução nesta API inicial.
+- Há login, catálogo publicado, cadastro de clientes, bloqueio, vencimento, cadastro de conteúdos e resumo de administração. **Faltam ainda** importação M3U, pagamentos, EPG, favoritos e proteção avançada dos links. Controle básico de três telas e autorização de início de reprodução já foram adicionados.
 - O login do cliente expira de acordo com o vencimento informado. O painel não deve ser colocado na internet sem HTTPS, backups, monitoramento e revisão de segurança.
 - A URL do stream não é exposta pelo endpoint de catálogo. Ainda não foi implementada a rota protegida para reproduzir os vídeos.
 - Não existe credencial de administrador predefinida: crie-a pelo comando de seed.
