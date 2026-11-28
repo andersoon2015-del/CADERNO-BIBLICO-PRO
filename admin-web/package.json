@@ -1,0 +1,13 @@
+{
+  "name": "nexus-play-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vite": "^6.2.0"
+  }
+}

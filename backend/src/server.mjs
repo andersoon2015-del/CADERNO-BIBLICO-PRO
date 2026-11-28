@@ -1,0 +1,73 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import rateLimit from 'express-rate-limit';
+import {Pool} from 'pg';
+import {z} from 'zod';
+
+const {DATABASE_URL,JWT_SECRET,ADMIN_ORIGIN='http://localhost:3000',PORT='4000'}=process.env;
+if(!DATABASE_URL||!JWT_SECRET||JWT_SECRET.length<32) throw Error('Configure DATABASE_URL e JWT_SECRET (32+ caracteres)');
+const db=new Pool({connectionString:DATABASE_URL});
+const app=express(); app.use(helmet()); app.use(express.json({limit:'100kb'}));
+app.use(cors({origin:ADMIN_ORIGIN.split(',').map(x=>x.trim())}));
+const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
+const auth=(req,res,next)=>{try{const raw=req.headers.authorization?.replace(/^Bearer /i,'');if(!raw) return res.status(401).json({error:'Acesso não autorizado'});req.user=jwt.verify(raw,JWT_SECRET,{algorithms:['HS256']});next();}catch{return res.status(401).json({error:'Sessão inválida'});}};
+const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Sem permissão'});
+const loginSchema=z.object({username:z.string().min(1).max(120),password:z.string().min(1)});
+const clientSchema=z.object({username:z.string().min(3).max(80),password:z.string().min(8),expires_at:z.string().datetime({offset:true}).nullable().optional()});
+const contentSchema=z.object({title:z.string().min(1).max(250),kind:z.enum(['live','movie','series','anime']),synopsis:z.string().max(4000).default(''),stream_url:z.string().url().max(3000).nullable().optional(),published:z.boolean().default(false)});
+const limiter=rateLimit({windowMs:15*60*1000,limit:15,standardHeaders:'draft-7',legacyHeaders:false});
+app.get('/health',(_req,res)=>res.json({ok:true}));
+app.post('/auth/login',limiter,wrap(async(req,res)=>{
+ const input=loginSchema.safeParse(req.body);if(!input.success)return res.status(400).json({error:'Dados inválidos'});
+ const {rows}=await db.query('SELECT id,username,password_hash,role,status,expires_at FROM app_users WHERE username=$1',[input.data.username]);
+ const user=rows[0];if(!user||!await bcrypt.compare(input.data.password,user.password_hash))return res.status(401).json({error:'Credenciais inválidas'});
+ if(user.status!=='active'||user.role==='client'&&(!user.expires_at||new Date(user.expires_at)<=new Date()))return res.status(403).json({error:'Acesso bloqueado ou vencido'});
+ const token=jwt.sign({sub:user.id,role:user.role},JWT_SECRET,{algorithm:'HS256',expiresIn:'12h'});
+ res.json({token,role:user.role,expires_at:user.expires_at});
+}));
+app.get('/auth/me',auth,wrap(async(req,res)=>{
+ const {rows}=await db.query('SELECT id,username,role,status,expires_at FROM app_users WHERE id=$1',[req.user.sub]);
+ if(!rows[0])return res.status(401).json({error:'Conta inexistente'});res.json(rows[0]);
+}));
+const allowed=wrap(async(req,res,next)=>{
+ const {rows}=await db.query('SELECT role,status,expires_at FROM app_users WHERE id=$1',[req.user.sub]);
+ const u=rows[0];if(!u||u.status!=='active'||u.role==='client'&&(!u.expires_at||new Date(u.expires_at)<=new Date()))return res.status(403).json({error:'Assinatura inativa'});
+ req.user.role=u.role;next();
+});
+app.get('/catalog',auth,allowed,wrap(async(req,res)=>{
+ const {rows}=await db.query('SELECT id,title,kind,synopsis,(stream_url IS NOT NULL AND stream_url <> \'\') AS has_stream FROM contents WHERE published=true ORDER BY created_at DESC LIMIT 1000');
+ res.json(rows);
+}));
+app.get('/admin/dashboard',auth,allowed,admin,wrap(async(_req,res)=>{
+ const [a,b]=await Promise.all([
+  db.query("SELECT count(*) FILTER(WHERE status='active' AND expires_at>now())::int AS active,count(*) FILTER(WHERE status='blocked')::int AS blocked,count(*) FILTER(WHERE expires_at<=now())::int AS expired FROM app_users WHERE role='client'"),
+  db.query('SELECT count(*)::int AS total,count(*) FILTER(WHERE published)::int AS published FROM contents')
+ ]);
+ res.json({clients:a.rows[0],contents:b.rows[0]});
+}));
+app.get('/admin/clients',auth,allowed,admin,wrap(async(_req,res)=>{
+ const {rows}=await db.query("SELECT id,username,status,expires_at,created_at FROM app_users WHERE role='client' ORDER BY created_at DESC LIMIT 500");res.json(rows);
+}));
+app.post('/admin/clients',auth,allowed,admin,wrap(async(req,res)=>{
+ const x=clientSchema.safeParse(req.body);if(!x.success)return res.status(400).json({error:'Dados inválidos'});
+ const hash=await bcrypt.hash(x.data.password,12);
+ const {rows}=await db.query("INSERT INTO app_users(username,password_hash,role,expires_at) VALUES($1,$2,'client',$3) RETURNING id,username,status,expires_at",[x.data.username,hash,x.data.expires_at??null]);
+ res.status(201).json(rows[0]);
+}));
+app.patch('/admin/clients/:id',auth,allowed,admin,wrap(async(req,res)=>{
+ const x=z.object({status:z.enum(['active','blocked']).optional(),expires_at:z.string().datetime({offset:true}).nullable().optional()}).strict().safeParse(req.body);
+ if(!x.success||Object.keys(x.data).length===0)return res.status(400).json({error:'Dados inválidos'});
+ const {rows}=await db.query("UPDATE app_users SET status=COALESCE($2,status),expires_at=CASE WHEN $3 THEN $4::timestamptz ELSE expires_at END WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",[req.params.id,x.data.status??null,Object.hasOwn(x.data,'expires_at'),x.data.expires_at??null]);
+ if(!rows[0])return res.status(404).json({error:'Cliente não encontrado'});res.json(rows[0]);
+}));
+app.get('/admin/contents',auth,allowed,admin,wrap(async(_req,res)=>{const {rows}=await db.query('SELECT id,title,kind,synopsis,published,created_at FROM contents ORDER BY created_at DESC LIMIT 500');res.json(rows);}));
+app.post('/admin/contents',auth,allowed,admin,wrap(async(req,res)=>{
+ const x=contentSchema.safeParse(req.body);if(!x.success)return res.status(400).json({error:'Dados inválidos'});
+ const {rows}=await db.query('INSERT INTO contents(title,kind,synopsis,stream_url,published) VALUES($1,$2,$3,$4,$5) RETURNING id,title,kind,published',[x.data.title,x.data.kind,x.data.synopsis,x.data.stream_url??null,x.data.published]);res.status(201).json(rows[0]);
+}));
+app.use((err,req,res,next)=>{console.error('Erro na API:',err.code||err.message);res.status(err.code==='23505'?409:500).json({error:err.code==='23505'?'Já existe cadastro com esses dados':'Erro interno'});});
+app.listen(Number(PORT),()=>console.log('Nexus Play API na porta '+PORT));
