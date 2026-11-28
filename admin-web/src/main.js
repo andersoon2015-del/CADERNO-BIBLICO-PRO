@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),notify=t=>{$('notice').textContent=t};
 async function request(path,opts={}){const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...opts.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Erro '+r.status);return data;}
 function screen(on){$('app').classList.toggle('hidden',!on);$('login').classList.toggle('hidden',on);$('logout').classList.toggle('hidden',!on)}
 function td(row,text){const cell=document.createElement('td');cell.textContent=text??'—';row.append(cell);return cell;}
-function switchView(id){['dashboard','clients','contents','imports'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
+function switchView(id){['dashboard','clients','contents','imports','epg'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
 async function load(id){if(id==='dashboard'){const d=await request('/admin/dashboard');$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)})}
 if(id==='clients'){const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
 const sessions=document.createElement('button');
@@ -12,6 +12,7 @@ sessions.className='secondary';sessions.textContent='Ver telas';
 sessions.style.marginLeft='8px';
 sessions.onclick=()=>showSessions(u);
 cell.append(sessions);tr.append(cell);$('clientRows').append(tr)})}
+if(id==='epg'){await loadGuide();}
 if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{const p=document.createElement('p');p.textContent=c.title+' · '+c.kind+' · '+(c.published?'Publicado':'Rascunho');$('contentRows').append(p)})}}
 $('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await request('/auth/login',{method:'POST',body:JSON.stringify({username:$('user').value,password:$('pass').value})});if(r.role!=='admin')throw Error('Conta sem acesso administrativo');token=r.token;sessionStorage.setItem('nexus_admin_token',token);$('pass').value='';screen(true);switchView('dashboard')}catch(err){alert(err.message)}};
 $('logout').onclick=()=>{sessionStorage.removeItem('nexus_admin_token');token='';screen(false)};
@@ -82,3 +83,52 @@ $('importForm').onsubmit=async e=>{
   notify('Importados: '+result.inserted+' | Já existentes: '+result.alreadyExists+' | Indefinidos ignorados: '+result.skipped);
  }catch(err){notify(err.message);}
 };
+
+let confirmedEPG=null;
+function invalidateEPG(){confirmedEPG=null;$('epgCommit').disabled=true;}
+$('epgText').oninput=invalidateEPG;
+$('epgFile').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ invalidateEPG();
+ if(file.size>1024*1024){notify('Arquivo EPG acima de 1 MB');return;}
+ $('epgText').value=await file.text();
+};
+$('epgPreview').onclick=async()=>{
+ invalidateEPG();
+ const raw=$('epgText').value;
+ try{
+  const r=await request('/admin/epg/preview',{method:'POST',body:JSON.stringify({xml:raw})});
+  const box=$('epgResult');box.replaceChildren();
+  const p=document.createElement('p');
+  p.textContent='Programas: '+r.total+' | Canais: '+r.channels+' | Inválidos: '+r.invalid;
+  box.append(p);
+  for(const entry of r.entries){
+   const item=document.createElement('p');
+   item.textContent=entry.channel_id+' · '+entry.title+' · '+new Date(entry.start_at).toLocaleString('pt-BR');
+   box.append(item);
+  }
+  confirmedEPG=raw;$('epgCommit').disabled=false;
+ }catch(e){notify(e.message);}
+};
+$('epgForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(!confirmedEPG||confirmedEPG!==$('epgText').value){notify('Confira a prévia novamente');return;}
+ $('epgCommit').disabled=true;
+ try{
+  const r=await request('/admin/epg/commit',{method:'POST',body:JSON.stringify({xml:confirmedEPG})});
+  confirmedEPG=null;
+  notify('Programas salvos ou atualizados: '+r.saved+' | Inválidos: '+r.invalid);
+  await loadGuide();
+ }catch(err){notify(err.message);}
+};
+async function loadGuide(){
+ const r=await request('/epg');
+ const box=$('epgGuide');box.replaceChildren();
+ for(const item of r){
+  const row=document.createElement('p');
+  row.textContent=item.channel_name+' · Agora: '+(item.current_title||'Programação indisponível')+' · Próximo: '+(item.next_title||'Programação indisponível');
+  box.append(row);
+ }
+ if(!r.length){const p=document.createElement('p');p.textContent='Nenhum canal de TV publicado.';box.append(p);}
+}
+$('epgRefresh').onclick=()=>loadGuide().catch(e=>notify(e.message));

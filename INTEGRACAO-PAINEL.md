@@ -37,3 +37,11 @@ A rota `http://localhost:4000/health` verifica se a API está de pé.
 - Publicação acontece somente após o administrador marcar a opção e confirmar a importação.
 - Não há download remoto de listas, nem integração Xtream ou leitura de EPG nesta versão.
 - A nova migração SQL é 003_imports.sql. Execute npm run db:migrate para aplicá-la.
+
+## Guia de programação EPG (XMLTV)
+- A aba **Guia EPG** importa um arquivo XMLTV local ou texto colado, com prévia e confirmação. Limite inicial: 1 MB / 1000 programas por envio.
+- O programa atual e o próximo são associados pelo identificador `tvg-id` do canal importado. O sistema não inventa horários ou programas quando não houver correspondência.
+- Os clientes ativos podem consultar `GET /epg`; o painel consulta a mesma rota.
+- Importação não busca arquivos na internet e rejeita declarações DOCTYPE / ENTITY.
+- Migração `004_epg.sql`, aplicar com `npm run db:migrate`.
+- **Pendente:** exibir EPG na interface nativa Android TV, atualização automática programada e guia completo em grade.

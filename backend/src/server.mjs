@@ -9,6 +9,7 @@ import {Pool} from 'pg';
 import {z} from 'zod';
 import {createPlaybackRouter} from './playback.mjs';
 import {createImportsRouter} from './imports.mjs';
+import {createEpgRouter} from './epg.mjs';
 
 const {DATABASE_URL,JWT_SECRET,ADMIN_ORIGIN='http://localhost:5173',PORT='4000'}=process.env;
 if(!DATABASE_URL||!JWT_SECRET||JWT_SECRET.length<32) throw Error('Configure DATABASE_URL e JWT_SECRET (32+ caracteres)');
@@ -73,5 +74,6 @@ app.post('/admin/contents',auth,allowed,admin,wrap(async(req,res)=>{
 }));
 app.use(createPlaybackRouter({db,auth,allowed,admin,wrap}));
 app.use(createImportsRouter({db,auth,allowed,admin,wrap}));
+app.use(createEpgRouter({db,auth,allowed,admin,wrap}));
 app.use((err,req,res,next)=>{console.error('Erro na API:',err.code||err.message);res.status(err.code==='23505'?409:500).json({error:err.code==='23505'?'Já existe cadastro com esses dados':'Erro interno'});});
 app.listen(Number(PORT),()=>console.log('Nexus Play API na porta '+PORT));
