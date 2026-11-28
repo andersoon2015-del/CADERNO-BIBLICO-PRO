@@ -10,8 +10,8 @@ android {
         applicationId = "com.nexusplay.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.1.2"
         // Em produção, substitua pela URL HTTPS pública da API.
         val apiBase = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBase}\"")
