@@ -1,0 +1,67 @@
+name: Validar painel e API
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'admin-web/**'
+      - '.github/workflows/painel-api-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus-test-only
+          POSTGRES_DB: nexus_play
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus -d nexus_play"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexus:nexus-test-only@localhost:5432/nexus_play
+      JWT_SECRET: this-is-a-test-key-with-more-than-32-characters
+      ADMIN_USERNAME: teste_admin
+      ADMIN_PASSWORD: senha-temporaria-para-o-ci
+      ADMIN_ORIGIN: http://localhost:5173
+      PORT: '4000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar backend
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Validar sintaxe e política de reprodução
+        working-directory: backend
+        run: |
+          node --check src/server.mjs
+          node --check src/playback.mjs
+          node --test test/*.test.mjs
+      - name: Criar tabelas e administrador
+        working-directory: backend
+        run: |
+          npm run db:migrate
+          npm run seed:admin
+      - name: Testar resposta da API
+        working-directory: backend
+        run: |
+          node src/server.mjs &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:4000/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Compilar painel web
+        working-directory: admin-web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
