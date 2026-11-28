@@ -9,6 +9,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -111,6 +114,7 @@ private fun NexusPlayApp() {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var token by remember { mutableStateOf<String?>(null) }
+    var demoMode by remember { mutableStateOf(false) }
     var isLoggingIn by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
@@ -135,6 +139,7 @@ private fun NexusPlayApp() {
 
     LaunchedEffect(token, catalogRefresh) {
         val activeToken = token ?: return@LaunchedEffect
+        if (demoMode) return@LaunchedEffect
         isRefreshing = true
         try {
             val data = withContext(Dispatchers.IO) { request("/catalog", token = activeToken) }
@@ -163,7 +168,8 @@ private fun NexusPlayApp() {
         } catch (e: Exception) { errorMessage = e.message ?: "Não foi possível atualizar favorito" }
         finally { favoritePending = null }
     }
-    LaunchedEffect(token, favoriteRefresh) {
+    LaunchedEffect(token, favoriteRefresh, demoMode) {
+        if (demoMode) { favoriteIds = emptySet(); return@LaunchedEffect }
         val activeToken = token ?: run { favoriteIds = emptySet(); return@LaunchedEffect }
         try {
             val data = withContext(Dispatchers.IO) { request("/favorites", token = activeToken) }
@@ -181,45 +187,53 @@ private fun NexusPlayApp() {
     if (token != null && category == "home") {
         CinemaHome(onSelect = { selected ->
             when (selected) {
-                "profile" -> { token = null; entries = emptyList(); category = "home"; errorMessage = "" }
+                "profile" -> { token = null; demoMode = false; entries = emptyList(); category = "home"; errorMessage = "" }
                 "history", "search", "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
                 "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
                 else -> { category = selected; catalogQuery = ""; errorMessage = "" }
             }
-        }, notice = errorMessage)
+        }, notice = if (demoMode) "MODO DEMONSTRAÇÃO • Sem transmissão real" else errorMessage)
+        return
+    }
+
+    if (token == null) {
+        LoginScreen(
+            username = username,
+            password = password,
+            loading = isLoggingIn,
+            error = errorMessage,
+            onUsernameChange = { username = it },
+            onPasswordChange = { password = it },
+            onLogin = { isLoggingIn = true },
+            onDemo = {
+                demoMode = true
+                token = "__visual_demo_only__"
+                entries = demoEntries
+                category = "home"
+                errorMessage = ""
+            }
+        )
+        LaunchedEffect(isLoggingIn) {
+            if (!isLoggingIn) return@LaunchedEffect
+            try {
+                val credentials = JSONObject().put("username", username).put("password", password)
+                val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
+                demoMode = false
+                token = JSONObject(data).getString("token")
+                password = ""
+                errorMessage = ""
+            } catch (e: Exception) {
+                errorMessage = "Não foi possível entrar. Verifique suas credenciais e a conexão com o servidor."
+            } finally { isLoggingIn = false }
+        }
         return
     }
 
     Column(Modifier.fillMaxSize().background(background).padding(28.dp)) {
-        if (token == null) {
-            Text("NEXUS PLAY", color = accent, style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(18.dp))
-        }
-        if (token == null) {
-            Text("Acesse sua conta", color = Color.White)
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(username, { username = it }, label = { Text("Usuário") }, singleLine = true)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(password, { password = it }, label = { Text("Senha") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            Spacer(Modifier.height(14.dp))
-            Button(enabled = !isLoggingIn && username.isNotBlank() && password.isNotBlank(), onClick = { isLoggingIn = true }) {
-                Text(if (isLoggingIn) "Entrando..." else "Entrar")
-            }
-            LaunchedEffect(isLoggingIn) {
-                if (!isLoggingIn) return@LaunchedEffect
-                try {
-                    val credentials = JSONObject().put("username", username).put("password", password)
-                    val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
-                    token = JSONObject(data).getString("token")
-                    password = ""
-                    errorMessage = ""
-                } catch (e: Exception) { errorMessage = e.message ?: "Falha no login" }
-                finally { isLoggingIn = false }
-            }
-        } else {
+        run {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("NEXUS PLAY", color = accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                OutlinedButton(onClick = { playing = null; token = null; entries = emptyList(); category = "home" }) { Text("Sair") }
+                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); category = "home" }) { Text("Sair") }
             }
             Spacer(Modifier.height(18.dp))
             run {
@@ -244,6 +258,10 @@ private fun NexusPlayApp() {
                 val filtered = entries.filter {
                     (if (category == "favorites") it.id in favoriteIds else it.kind == category) && it.title.contains(catalogQuery.trim(), ignoreCase = true)
                 }
+                if (demoMode) {
+                    Text("DEMONSTRAÇÃO VISUAL • Catálogo ilustrativo, sem vídeos reais", color = Color(0xFF90C8FF), fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                }
                 if (!isRefreshing && filtered.isEmpty()) {
                     Text(
                         if (catalogQuery.isNotBlank()) "Nenhum título corresponde à busca."
@@ -260,13 +278,14 @@ private fun NexusPlayApp() {
                             .border(if (itemFocused) 2.dp else 0.dp, if (itemFocused) Color.Cyan else Color.Transparent, RoundedCornerShape(12.dp))
                             .background(if (itemFocused) Color(0xFF224B7B) else cardColor, RoundedCornerShape(12.dp))
                             .clickable {
-                                if (!entry.hasStream) errorMessage = "Este conteúdo não possui link de reprodução"
+                                if (demoMode) errorMessage = "Prévia visual: a reprodução estará disponível após configurar a API e publicar conteúdos autorizados."
+                                else if (!entry.hasStream) errorMessage = "Este conteúdo não possui link de reprodução"
                                 else playing = entry
                             }.padding(20.dp)) {
                             Text(entry.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                             if (entry.synopsis.isNotBlank()) Text(entry.synopsis, color = Color.LightGray, maxLines = 2)
                             Spacer(Modifier.height(8.dp))
-                            OutlinedButton(onClick = {
+                            OutlinedButton(enabled = !demoMode, onClick = {
                                 val activeToken = token ?: return@OutlinedButton
                                 // Solicitação assíncrona: nunca executar HTTP na thread da interface.
                                 favoritePending = entry.id to activeToken
@@ -279,6 +298,96 @@ private fun NexusPlayApp() {
         if (errorMessage.isNotBlank()) {
             Spacer(Modifier.height(14.dp))
             Text(errorMessage, color = Color(0xFFFF9797))
+        }
+    }
+}
+
+private val demoEntries = listOf(
+    Entry("demo-live-1", "Canal de demonstração", "live", "Exemplo visual de canal — sem transmissão.", false),
+    Entry("demo-movie-1", "Horizontes", "movie", "Filme ilustrativo para visualizar o catálogo.", false),
+    Entry("demo-movie-2", "A Grande Jornada", "movie", "Título fictício — somente demonstração.", false),
+    Entry("demo-series-1", "Mistérios do Espaço", "series", "Série ilustrativa para conhecer as telas.", false),
+    Entry("demo-anime-1", "Lendas do Amanhã", "anime", "Anime fictício de demonstração.", false)
+)
+
+@Composable
+private fun LoginScreen(
+    username: String,
+    password: String,
+    loading: Boolean,
+    error: String,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLogin: () -> Unit,
+    onDemo: () -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF060D1C))) {
+        Image(
+            painter = painterResource(R.drawable.cinema_home),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.38f
+        )
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+            Color(0xF7081124), Color(0xDB0A1730), Color(0xB9091020)
+        ))))
+        val compact = maxWidth < 700.dp
+        val panelWidth = if (compact) maxWidth * 0.88f else 475.dp
+        Column(
+            modifier = Modifier.align(Alignment.Center).width(panelWidth)
+                .heightIn(max = maxHeight * 0.96f)
+                .verticalScroll(rememberScrollState())
+                .background(Color(0xEC0B1932), RoundedCornerShape(26.dp))
+                .border(1.dp, Color(0x884B9EFF), RoundedCornerShape(26.dp))
+                .padding(horizontal = if (compact) 24.dp else 34.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("NEXUS", fontSize = if (compact) 29.sp else 38.sp, fontWeight = FontWeight.ExtraBold,
+                color = Color.White, letterSpacing = 4.sp)
+            Text("P L A Y", color = Color(0xFF50BFFF), fontSize = 17.sp, letterSpacing = 5.sp)
+            Spacer(Modifier.height(10.dp))
+            Text("Seu cinema começa aqui", color = Color(0xFFD0DCEC), fontSize = 14.sp)
+            Spacer(Modifier.height(20.dp))
+            OutlinedTextField(
+                value = username, onValueChange = onUsernameChange,
+                label = { Text("Usuário") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedLabelColor = Color(0xFF86C8FF), unfocusedLabelColor = Color(0xFFBCD0E9),
+                    focusedBorderColor = Color(0xFF48A8FF), unfocusedBorderColor = Color(0xFF56708E)
+                )
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password, onValueChange = onPasswordChange,
+                label = { Text("Senha") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedLabelColor = Color(0xFF86C8FF), unfocusedLabelColor = Color(0xFFBCD0E9),
+                    focusedBorderColor = Color(0xFF48A8FF), unfocusedBorderColor = Color(0xFF56708E)
+                )
+            )
+            if (error.isNotBlank()) {
+                Spacer(Modifier.height(9.dp))
+                Text(error, color = Color(0xFFFFB5B5), fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(18.dp))
+            Button(
+                enabled = !loading && username.isNotBlank() && password.isNotBlank(),
+                onClick = onLogin, modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0878DE))
+            ) { Text(if (loading) "Conectando..." else "ENTRAR", fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = onDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+                Text("Explorar demonstração")
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Demonstração sem login, sem vídeos e sem acesso a dados reais.",
+                color = Color(0xFF9CB1CA), fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }
