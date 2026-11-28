@@ -4,10 +4,21 @@
 </style></head><body>
 <header><h2>NEXUS <strong>PLAY</strong> <small>Administração</small></h2><button id="logout" class="secondary hidden">Sair</button></header>
 <main><div id="login" class="login"><h2>Acesso administrativo</h2><p>Entre com as credenciais cadastradas no servidor.</p><form id="loginForm"><label>Usuário<input id="user" autocomplete="username" required></label><label>Senha<input id="pass" type="password" autocomplete="current-password" required></label><button>Entrar</button></form></div>
-<div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button></nav><div>
+<div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button><button data-view="imports">Importações</button></nav><div>
 <p id="notice" role="status"></p>
 <section id="dashboard"><h2>Resumo</h2><div class="stats" id="stats"></div><button class="secondary" id="refresh">Atualizar dados</button></section>
 <section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div></section>
 <section id="contents" class="hidden"><h2>Conteúdos</h2><form id="contentForm"><input name="title" placeholder="Nome do conteúdo" required><select name="kind"><option value="live">TV ao vivo</option><option value="movie">Filme</option><option value="series">Série</option><option value="anime">Anime</option></select><input name="synopsis" placeholder="Sinopse (opcional)"><input name="stream_url" placeholder="URL de mídia autorizada (opcional)"><label><input type="checkbox" name="published" style="width:auto"> Publicar agora</label><p><button>Cadastrar conteúdo</button></p></form><h3>Catálogo</h3><div id="contentRows"></div></section>
-</div></div></main>
+<section id="imports" class="hidden">
+<h2>Importar lista M3U</h2>
+<p>Confira antes de importar. Nada será publicado sem sua confirmação.</p>
+<form id="importForm">
+<label>Arquivo M3U (até 1 MB)<input id="m3uFile" type="file" accept=".m3u,.txt"></label>
+<label>Ou cole a lista abaixo<textarea id="m3uText" rows="7" placeholder="#EXTM3U" style="width:100%;padding:12px;background:#101e35;color:white;border:1px solid #39577a;border-radius:10px"></textarea></label>
+<label>Itens sem categoria identificável<select id="m3uFallback"><option value="skip">Não importar sem revisar</option><option value="live">TV ao vivo</option><option value="movie">Filmes</option><option value="series">Séries</option><option value="anime">Animes</option></select></label>
+<label><input id="m3uPublish" type="checkbox" style="width:auto"> Publicar imediatamente os itens importados</label>
+<p><button id="m3uPreview" type="button">Ver prévia</button> <button id="m3uCommit" type="submit" disabled>Confirmar importação</button></p>
+</form>
+<div id="m3uResults" aria-live="polite"></div>
+</section></div></div></main>
 <script type="module" src="/src/main.js"></script></body></html>

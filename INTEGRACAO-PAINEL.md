@@ -28,3 +28,12 @@ A rota `http://localhost:4000/health` verifica se a API está de pé.
 - Não existe credencial de administrador predefinida: crie-a pelo comando de seed.
 - Utilize somente mídias com direitos de uso e distribuição.
 - Não há testes de integração executados com PostgreSQL e Android em dispositivo físico. Faça-os antes de usar comercialmente.
+
+## Importação M3U (primeira versão)
+- No painel, a seção **Importações** permite selecionar um arquivo local ou colar uma lista M3U.
+- Prévia mostra até 100 itens e resume duplicados, links inválidos e itens sem categoria.
+- Classifica por grupo declarado. Itens incertos não são classificados como TV automaticamente.
+- Itens indefinidos são ignorados por padrão; o administrador pode decidir uma categoria para eles.
+- Publicação acontece somente após o administrador marcar a opção e confirmar a importação.
+- Não há download remoto de listas, nem integração Xtream ou leitura de EPG nesta versão.
+- A nova migração SQL é 003_imports.sql. Execute npm run db:migrate para aplicá-la.

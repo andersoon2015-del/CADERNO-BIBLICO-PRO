@@ -8,11 +8,12 @@ import rateLimit from 'express-rate-limit';
 import {Pool} from 'pg';
 import {z} from 'zod';
 import {createPlaybackRouter} from './playback.mjs';
+import {createImportsRouter} from './imports.mjs';
 
 const {DATABASE_URL,JWT_SECRET,ADMIN_ORIGIN='http://localhost:5173',PORT='4000'}=process.env;
 if(!DATABASE_URL||!JWT_SECRET||JWT_SECRET.length<32) throw Error('Configure DATABASE_URL e JWT_SECRET (32+ caracteres)');
 const db=new Pool({connectionString:DATABASE_URL});
-const app=express(); app.use(helmet()); app.use(express.json({limit:'100kb'}));
+const app=express(); app.use(helmet()); app.use(express.json({limit:'1.5mb'}));
 app.use(cors({origin:ADMIN_ORIGIN.split(',').map(x=>x.trim())}));
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const auth=(req,res,next)=>{try{const raw=req.headers.authorization?.replace(/^Bearer /i,'');if(!raw) return res.status(401).json({error:'Acesso não autorizado'});req.user=jwt.verify(raw,JWT_SECRET,{algorithms:['HS256']});next();}catch{return res.status(401).json({error:'Sessão inválida'});}};
@@ -71,5 +72,6 @@ app.post('/admin/contents',auth,allowed,admin,wrap(async(req,res)=>{
  const {rows}=await db.query('INSERT INTO contents(title,kind,synopsis,stream_url,published) VALUES($1,$2,$3,$4,$5) RETURNING id,title,kind,published',[x.data.title,x.data.kind,x.data.synopsis,x.data.stream_url??null,x.data.published]);res.status(201).json(rows[0]);
 }));
 app.use(createPlaybackRouter({db,auth,allowed,admin,wrap}));
+app.use(createImportsRouter({db,auth,allowed,admin,wrap}));
 app.use((err,req,res,next)=>{console.error('Erro na API:',err.code||err.message);res.status(err.code==='23505'?409:500).json({error:err.code==='23505'?'Já existe cadastro com esses dados':'Erro interno'});});
 app.listen(Number(PORT),()=>console.log('Nexus Play API na porta '+PORT));
