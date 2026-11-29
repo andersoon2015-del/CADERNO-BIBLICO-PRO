@@ -82,3 +82,13 @@ configuração pronta para operar em produção**.
 
 A validação automática do backend agora inclui a construção da imagem Docker
 e testes de integração com PostgreSQL temporário; não utiliza credenciais reais.
+
+## Edição do catálogo (painel administrativo)
+
+A tabela de conteúdos agora permite **editar título e sinopse**, **publicar/despublicar**
+e **alterar o link HTTPS**. Essas operações usam a rota autenticada
+`PATCH /admin/content/:id` e exigem perfil administrador.
+Ao despublicar um conteúdo, novas reproduções são bloqueadas e as sessões
+ativas desse conteúdo são removidas do banco. Um player que já recebeu a URL
+ainda poderá continuar a transmitir se a origem não tiver proteção própria.
+URLs inseridas pelo painel de edição devem usar HTTPS; usar apenas fontes autorizadas.
