@@ -22,6 +22,37 @@ async function refresh(){
     const tr=document.createElement('tr');
     cell(tr,c.title);cell(tr,c.kind);cell(tr,c.published?'Sim':'Não');cell(tr,c.has_stream?'Configurada':'Não');
     const td=document.createElement('td');
+    td.append(btn('Editar',async()=>{
+      const title=prompt('Título:',c.title);
+      if(title===null)return;
+      const synopsis=prompt('Sinopse:',c.synopsis||'');
+      if(synopsis===null)return;
+      try{
+        await api('/admin/content/'+encodeURIComponent(c.id),{
+          method:'PATCH',body:JSON.stringify({title,synopsis})
+        });
+        await refresh();notice('Conteúdo atualizado');
+      }catch(e){notice(e.message,true);}
+    }));
+    td.append(btn(c.published?'Despublicar':'Publicar',async()=>{
+      if(c.published&&!confirm('Retirar '+c.title+' do catálogo?'))return;
+      try{
+        await api('/admin/content/'+encodeURIComponent(c.id),{
+          method:'PATCH',body:JSON.stringify({published:!c.published})
+        });
+        await refresh();notice('Publicação atualizada');
+      }catch(e){notice(e.message,true);}
+    }));
+    td.append(btn('Alterar link',async()=>{
+      const url=prompt('Nova URL HTTPS autorizada (vazio remove o link):');
+      if(url===null)return;
+      try{
+        await api('/admin/content/'+encodeURIComponent(c.id),{
+          method:'PATCH',body:JSON.stringify({stream_url:url})
+        });
+        await refresh();notice('Link de transmissão atualizado');
+      }catch(e){notice(e.message,true);}
+    }));
     td.append(btn('Excluir',async()=>{
       if(!confirm('Excluir definitivamente '+c.title+'?'))return;
       try{await api('/admin/content/'+encodeURIComponent(c.id),{method:'DELETE'});await refresh();notice('Conteúdo excluído');}
