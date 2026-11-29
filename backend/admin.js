@@ -14,8 +14,8 @@ function btn(label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 }
 async function refresh(){
-  const [summary,contents,users,plans]=await Promise.all([
-    api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans')]);
+  const [summary,contents,users,plans,payments]=await Promise.all([
+    api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans'),api('/admin/payments')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
   el('contents').replaceChildren();
@@ -60,6 +60,38 @@ async function refresh(){
       catch(e){notice(e.message,true);}
     }));
     tr.append(td);el('contents').append(tr);
+  }
+  const paymentUser=el('paymentUser');
+  const selected=paymentUser.value;
+  paymentUser.replaceChildren();
+  const blank=document.createElement('option');
+  blank.value='';blank.textContent='Selecione';
+  paymentUser.append(blank);
+  for(const u of users.filter(user=>user.role==='viewer')){
+    const option=document.createElement('option');
+    option.value=u.id;
+    option.textContent=u.username;
+    paymentUser.append(option);
+  }
+  if(users.some(u=>u.id===selected&&u.role==='viewer'))paymentUser.value=selected;
+
+  el('payments').replaceChildren();
+  for(const p of payments){
+    const tr=document.createElement('tr');
+    cell(tr,p.username);cell(tr,p.plan_name||'Sem plano');
+    cell(tr,(p.amount_cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
+    cell(tr,p.method);cell(tr,p.status==='paid'?'Pago':'Pendente');
+    cell(tr,p.reference);
+    cell(tr,new Date(p.created_at).toLocaleDateString('pt-BR'));
+    const action=document.createElement('td');
+    if(p.status==='pending')action.append(btn('Confirmar pagamento',async()=>{
+      if(!confirm('Confirmar recebimento do pagamento '+p.reference+'?'))return;
+      try{
+        await api('/admin/payments/'+encodeURIComponent(p.id)+'/confirm',{method:'POST'});
+        await refresh();notice('Recebimento registrado');
+      }catch(e){notice(e.message,true);}
+    }));
+    tr.append(action);el('payments').append(tr);
   }
   el('plans').replaceChildren();
   for(const p of plans){
@@ -216,5 +248,26 @@ el('planForm').addEventListener('submit',async event=>{
       name:f.get('name'),price_cents:cents,duration_days:days
     })});
     form.reset();await refresh();notice('Plano criado');
+  }catch(e){notice(e.message,true);}
+});
+
+el('paymentForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,f=new FormData(form);
+  const amount=String(f.get('amount')||'');
+  if(!/^\d+(?:\.\d{1,2})?$/.test(amount)){
+    notice('Informe o valor em reais com até duas casas decimais',true);return;
+  }
+  const [integer,decimal='']=amount.split('.');
+  const cents=Number(integer)*100+Number((decimal+'00').slice(0,2));
+  if(!Number.isSafeInteger(cents)||cents<1||cents>100000000){
+    notice('Valor fora do intervalo permitido',true);return;
+  }
+  try{
+    await api('/admin/payments',{method:'POST',body:JSON.stringify({
+      user_id:f.get('user_id'),amount_cents:cents,method:f.get('method'),
+      status:f.get('status'),reference:f.get('reference'),note:f.get('note')
+    })});
+    form.reset();await refresh();notice('Pagamento registrado');
   }catch(e){notice(e.message,true);}
 });
