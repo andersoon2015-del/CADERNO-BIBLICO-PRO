@@ -139,3 +139,8 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A rota `POST /playback/start` agora bloqueia a linha do cliente e verifica **status, validade da assinatura e versão do token** dentro da mesma transação que reserva a sessão.
 - Isso elimina uma janela de corrida na qual o cliente poderia ser bloqueado depois da checagem inicial e antes da criação da sessão.
 - A API só pode interromper sessões que administra. **URLs externas diretas já entregues ao player continuam não revogáveis na origem**, exigindo gateway/licenciamento de streaming para bloqueio imediato no nível da mídia.
+
+## Troca de mídia no mesmo aparelho
+- A API agora considera `device_id` estável por instalação e, ao iniciar uma nova reprodução autorizada no mesmo aparelho, encerra a sessão anterior daquele aparelho dentro da transação.
+- Trocar de canal não ocupa uma segunda tela. Três aparelhos distintos ainda podem reproduzir, mas a quarta tela retorna HTTP 409.
+- A sessão substituída não aceita novos heartbeats. O identificador de aparelho declarado pelo cliente não equivale a atestado criptográfico de hardware; bloqueio forte de acesso requer controles adicionais na distribuição da mídia.

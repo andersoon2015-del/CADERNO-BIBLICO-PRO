@@ -32,6 +32,12 @@ export function createPlaybackRouter({db,auth,allowed,admin,wrap}) {
       );
       const streamUrl=safeStreamUrl(media.rows[0]?.stream_url);
       if(!streamUrl){await conn.query('ROLLBACK');return res.status(404).json({error:'Conteúdo indisponível'});}
+      // Uma tela física só deve ocupar um slot. A transação já bloqueou a
+      // linha do cliente, serializando trocas de mídia no mesmo aparelho.
+      await conn.query(
+        'UPDATE playback_sessions SET stopped_at=now() WHERE user_id=$1 AND device_id=$2 AND stopped_at IS NULL',
+        [req.user.sub,device_id]
+      );
       const {rows:[{count}]}=await conn.query(
         `SELECT count(*)::int AS count FROM playback_sessions
          WHERE user_id=$1 AND stopped_at IS NULL
