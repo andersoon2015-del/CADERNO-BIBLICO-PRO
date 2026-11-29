@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -24,7 +26,7 @@ android {
             val buildingRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
             if (buildingRelease) {
                 require(!url.isNullOrBlank()) { "Informe -PnexusReleaseApiBaseUrl=https://seu-dominio para gerar release." }
-                val parsed = runCatching { java.net.URI(url) }.getOrNull()
+                val parsed = runCatching { URI(url) }.getOrNull()
                 require(parsed?.scheme.equals("https", ignoreCase = true) &&
                     !parsed?.host.isNullOrBlank() && parsed?.host != "localhost" &&
                     parsed?.host != "127.0.0.1" && parsed?.host != "10.0.2.2" &&
