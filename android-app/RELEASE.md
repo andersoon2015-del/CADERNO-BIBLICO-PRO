@@ -27,3 +27,10 @@ Não inclua a chave, senhas ou arquivos `.jks` no repositório Git.
 - Conferir a disponibilidade do backend e painel administrativo em repositório ou hospedagem próprios.
 
 A arte e as áreas de toque da tela inicial cinematográfica não foram modificadas.
+## Verificação automática
+
+O workflow `.github/workflows/android-release-check.yml` testa `assembleRelease` com
+`https://example.com` como endereço de API *somente para verificar a compilação*.
+Esse endereço não corresponde ao backend Nexus Play e não funciona para login ou streaming.
+O APK release desse workflow é propositalmente não assinado e não é disponibilizado para download.
+Isso é diferente da compilação debug, cujo artefato pode ser instalado para testes.
