@@ -61,6 +61,13 @@
 </section><section id="epg" class="hidden"><h2>Guia de programação (EPG)</h2><p>Importe um arquivo XMLTV compatível com os identificadores tvg-id dos canais. Sem programação válida, o guia mostrará indisponível.</p><form id="epgForm"><label>Arquivo XMLTV (.xml até 1 MB)<input type="file" id="epgFile" accept=".xml,text/xml,application/xml"></label><label>Ou cole o XMLTV<textarea id="epgText" rows="6" placeholder="<tv>...</tv>" style="width:100%;padding:12px;background:#101e35;color:white;border:1px solid #39577a;border-radius:10px"></textarea></label><p><button type="button" id="epgPreview">Ver prévia</button> <button type="submit" id="epgCommit" disabled>Confirmar programação</button> <button type="button" class="secondary" id="epgRefresh">Ver guia dos canais</button></p></form><div id="epgResult" aria-live="polite"></div><h3>Programação dos canais publicados</h3><div id="epgGuide"></div></section><section id="finance" class="hidden">
 <h2>Financeiro</h2><p>Gerencie cobranças manuais. Marcar como pago não movimenta dinheiro nem renova a assinatura automaticamente.</p>
 <div class="stats" id="paymentStats"></div>
+<h3>Resumo mensal por vencimento</h3>
+<p>Valores correspondentes às cobranças com vencimento no mês escolhido. Pagos são registros manuais, não extrato bancário.</p>
+<form id="paymentMonthlyForm">
+<label>Mês de vencimento<input id="paymentMonthlyMonth" type="month" required></label>
+<button type="submit">Consultar mês</button>
+</form>
+<div class="stats" id="paymentMonthlyStats" aria-live="polite"></div>
 <form id="paymentForm">
 <label>Cliente<select id="paymentClient" required><option value="">Selecione</option></select></label>
 <label>Valor em reais<input id="paymentAmount" type="number" min="0.01" max="1000000" step="0.01" required></label>

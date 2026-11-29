@@ -264,7 +264,32 @@ function money(cents){
  return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
   .format(Number(cents)/100);
 }
+async function loadMonthlyPayments(){
+ const month=$('paymentMonthlyMonth').value;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return;
+ const data=await request('/admin/payments/monthly?'+new URLSearchParams({month}));
+ const stats=$('paymentMonthlyStats');
+ stats.replaceChildren();
+ const labels=[
+  ['Pagos registrados',money(data.paid_cents)+' · '+data.paid_count+' cobranças'],
+  ['Pendentes',money(data.pending_cents)+' · '+data.pending_count+' cobranças'],
+  ['Atrasados (incluídos nos pendentes)',money(data.overdue_cents)+' · '+data.overdue_count+' cobranças'],
+  ['Cancelados',money(data.cancelled_cents)+' · '+data.cancelled_count+' cobranças']
+ ];
+ for(const [name,value] of labels){
+  const node=document.createElement('div');node.className='stat';
+  node.style.fontSize='18px';node.textContent=value;
+  const subtitle=document.createElement('small');subtitle.textContent=name;
+  node.append(subtitle);stats.append(node);
+ }
+}
+$('paymentMonthlyMonth').value=new Date().toISOString().slice(0,7);
+$('paymentMonthlyForm').onsubmit=event=>{
+ event.preventDefault();
+ loadMonthlyPayments().catch(e=>notify(e.message));
+};
 async function loadPayments(){
+ await loadMonthlyPayments();
  const [summary,bills,clients,audit]=await Promise.all([
   request('/admin/payments/summary'),
   request('/admin/payments'),

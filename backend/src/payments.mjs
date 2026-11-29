@@ -23,6 +23,29 @@ export function createPaymentsRouter({db,auth,allowed,admin,wrap}){
    );
    res.json(rows[0]);
  }));
+ const monthSchema=z.object({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)}).strict();
+ router.get('/admin/payments/monthly',auth,allowed,admin,wrap(async(req,res)=>{
+  const parsed=monthSchema.safeParse(req.query);
+  if(!parsed.success)return res.status(400).json({error:'Informe mês no formato AAAA-MM'});
+  const month=parsed.data.month;
+  const {rows:[result]}=await db.query(
+   `SELECT
+    count(*)::int AS total_count,
+    count(*) FILTER(WHERE status='paid')::int AS paid_count,
+    count(*) FILTER(WHERE status='pending')::int AS pending_count,
+    count(*) FILTER(WHERE status='pending' AND due_date<current_date)::int AS overdue_count,
+    count(*) FILTER(WHERE status='cancelled')::int AS cancelled_count,
+    COALESCE(sum(amount_cents) FILTER(WHERE status='paid'),0)::bigint::text AS paid_cents,
+    COALESCE(sum(amount_cents) FILTER(WHERE status='pending'),0)::bigint::text AS pending_cents,
+    COALESCE(sum(amount_cents) FILTER(WHERE status='pending' AND due_date<current_date),0)::bigint::text AS overdue_cents,
+    COALESCE(sum(amount_cents) FILTER(WHERE status='cancelled'),0)::bigint::text AS cancelled_cents
+    FROM payments
+    WHERE due_date>=$1::date AND due_date<($1::date+interval '1 month')`,
+   [month+'-01']
+  );
+  res.set('Cache-Control','private, no-store');
+  res.json({month,...result});
+ }));
  router.get('/admin/payments/audit',auth,allowed,admin,wrap(async(_req,res)=>{
    const {rows}=await db.query(
      "SELECT e.id,e.payment_id,e.action,e.occurred_at,u.username AS actor,p.amount_cents,c.username AS client_name FROM payment_events e JOIN app_users u ON u.id=e.actor_id JOIN payments p ON p.id=e.payment_id JOIN app_users c ON c.id=p.client_id ORDER BY e.occurred_at DESC,e.id DESC LIMIT 200"

@@ -177,3 +177,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - O relatório contém cliente, valor em reais, situação, vencimento, data do pagamento registrado e observação. Não contém senhas nem credenciais de serviços externos.
 - CSV tem delimitador ponto e vírgula, BOM UTF-8 e proteção básica contra interpretação de fórmulas ao abrir em planilhas.
 - **Este relatório não comprova recebimento bancário nem realiza cobrança**: são valores marcados manualmente no painel.
+
+## Resumo financeiro mensal por vencimento
+- Em **Financeiro → Resumo mensal por vencimento**, selecione o mês (AAAA-MM) para visualizar cobranças registradas como pagas, pendentes, atrasadas e canceladas com valores e quantidades.
+- `GET /admin/payments/monthly?month=AAAA-MM` retorna os totais do mês de **vencimento**, não do mês efetivo do recebimento. É exclusivo para administrador.
+- O valor de **atrasados** está incluído em **pendentes**, e não deve ser somado outra vez. O mês fica disponível sem limite de quantidade de clientes, pois a agregação é feita no banco.
+- O resumo depende dos lançamentos manuais feitos no Nexus Play e **não comprova depósitos, pagamentos bancários nem saldo de caixa**.
