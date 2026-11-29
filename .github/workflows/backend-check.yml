@@ -67,6 +67,57 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
+      - name: Verificar script e testar backup e restauração em banco isolado
+        run: |
+          bash -n backend/backup-db.sh
+          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl -f "$RUNNER_TEMP/nexus-play-ci.dump"
+          pg_restore --list "$RUNNER_TEMP/nexus-play-ci.dump" > /dev/null
+          createdb -h 127.0.0.1 -U nexus_test nexus_restore_test
+          pg_restore -h 127.0.0.1 -U nexus_test -d nexus_restore_test \
+            --no-owner --no-acl --exit-on-error "$RUNNER_TEMP/nexus-play-ci.dump"
+          psql -h 127.0.0.1 -U nexus_test -d nexus_restore_test -Atc \
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public'" | grep -Eq '^[1-9][0-9]*
+        working-directory: backend
+        run: node bootstrap-admin.mjs
+      - name: Iniciar API de teste
+        working-directory: backend
+        run: |
+          node server.mjs > ../backend-test.log 2>&1 &
+          echo $! > ../backend-test.pid
+      - name: Aguardar API
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4000/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat backend-test.log
+          exit 1
+      - name: Executar testes integrados
+        working-directory: backend
+        run: node --test integration.test.mjs
+      - name: Verificar encerramento seguro por SIGTERM
+        run: |
+          pid="$(cat backend-test.pid)"
+          kill -TERM "$pid"
+          for i in $(seq 1 20); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              grep -q 'Nexus Play API encerrada com segurança' backend-test.log
+              exit 0
+            fi
+            if grep -q 'Nexus Play API encerrada com segurança' backend-test.log; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat backend-test.log
+          echo "Servidor não concluiu o encerramento em tempo adequado"
+          exit 1
+      - name: Mostrar logs se falhar
+        if: failure()
+        run: cat backend-test.log || true
+
+        env:
+          PGPASSWORD: test_password_ci_only
       - name: Criar administrador de teste
         working-directory: backend
         run: node bootstrap-admin.mjs
