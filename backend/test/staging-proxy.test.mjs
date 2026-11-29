@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('painel e Nginx fazem login via /api e consultam dashboard',async()=>{
- if(!process.env.ADMIN_USERNAME||!process.env.ADMIN_PASSWORD)return;
- const url='http://127.0.0.1:8080';
+ if(!process.env.NEXUS_STAGING_BASE_URL)return;
+ if(!process.env.ADMIN_USERNAME||!process.env.ADMIN_PASSWORD)throw Error('Faltam credenciais de teste');
+ const url=process.env.NEXUS_STAGING_BASE_URL;
  const page=await fetch(url+'/');
  assert.equal(page.status,200);
  assert.match(await page.text(),/Nexus Play/);
