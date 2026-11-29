@@ -46,6 +46,30 @@ export function createPaymentsRouter({db,auth,allowed,admin,wrap}){
   res.set('Cache-Control','private, no-store');
   res.json({month,...result});
  }));
+ router.get('/admin/payments/trend',auth,allowed,admin,wrap(async(req,res)=>{
+  const parsed=monthSchema.safeParse(req.query);
+  if(!parsed.success)return res.status(400).json({error:'Informe mês final no formato AAAA-MM'});
+  const month=parsed.data.month;
+  const {rows}=await db.query(
+   `WITH months AS (
+     SELECT generate_series($1::date-interval '5 months',$1::date,interval '1 month')::date AS first_day
+    )
+    SELECT to_char(m.first_day,'YYYY-MM') AS month,
+     count(p.id)::int AS total_count,
+     count(p.id) FILTER(WHERE p.status='paid')::int AS paid_count,
+     count(p.id) FILTER(WHERE p.status='pending')::int AS pending_count,
+     count(p.id) FILTER(WHERE p.status='pending' AND p.due_date<current_date)::int AS overdue_count,
+     COALESCE(sum(p.amount_cents) FILTER(WHERE p.status='paid'),0)::bigint::text AS paid_cents,
+     COALESCE(sum(p.amount_cents) FILTER(WHERE p.status='pending'),0)::bigint::text AS pending_cents,
+     COALESCE(sum(p.amount_cents) FILTER(WHERE p.status='pending' AND p.due_date<current_date),0)::bigint::text AS overdue_cents
+    FROM months m LEFT JOIN payments p
+    ON p.due_date>=m.first_day AND p.due_date<(m.first_day+interval '1 month')
+    GROUP BY m.first_day ORDER BY m.first_day`,
+   [month+'-01']
+  );
+  res.set('Cache-Control','private, no-store');
+  res.json({ending_month:month,months:rows});
+ }));
  router.get('/admin/payments/audit',auth,allowed,admin,wrap(async(_req,res)=>{
    const {rows}=await db.query(
      "SELECT e.id,e.payment_id,e.action,e.occurred_at,u.username AS actor,p.amount_cents,c.username AS client_name FROM payment_events e JOIN app_users u ON u.id=e.actor_id JOIN payments p ON p.id=e.payment_id JOIN app_users c ON c.id=p.client_id ORDER BY e.occurred_at DESC,e.id DESC LIMIT 200"

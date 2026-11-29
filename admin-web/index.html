@@ -68,6 +68,11 @@
 <button type="submit">Consultar mês</button>
 </form>
 <div class="stats" id="paymentMonthlyStats" aria-live="polite"></div>
+<h3>Evolução dos seis meses</h3>
+<p>Comparação por mês de vencimento. Atrasados estão incluídos nos pendentes.</p>
+<div style="overflow:auto"><table>
+<thead><tr><th>Mês</th><th>Pagos registrados</th><th>Pendentes</th><th>Atrasados</th></tr></thead>
+<tbody id="paymentTrendRows"></tbody></table></div>
 <form id="paymentForm">
 <label>Cliente<select id="paymentClient" required><option value="">Selecione</option></select></label>
 <label>Valor em reais<input id="paymentAmount" type="number" min="0.01" max="1000000" step="0.01" required></label>

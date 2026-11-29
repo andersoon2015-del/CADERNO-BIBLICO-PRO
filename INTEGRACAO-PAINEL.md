@@ -183,3 +183,8 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - `GET /admin/payments/monthly?month=AAAA-MM` retorna os totais do mês de **vencimento**, não do mês efetivo do recebimento. É exclusivo para administrador.
 - O valor de **atrasados** está incluído em **pendentes**, e não deve ser somado outra vez. O mês fica disponível sem limite de quantidade de clientes, pois a agregação é feita no banco.
 - O resumo depende dos lançamentos manuais feitos no Nexus Play e **não comprova depósitos, pagamentos bancários nem saldo de caixa**.
+
+## Evolução financeira de seis meses
+- A aba **Financeiro** também mostra uma tabela de seis meses consecutivos, encerrando no mês selecionado, com valores e quantidades **pagos, pendentes e atrasados** agrupados pelo mês de vencimento.
+- Endpoint administrativo `GET /admin/payments/trend?month=AAAA-MM`, com soma feita no PostgreSQL, meses vazios preenchidos com zero e retorno de seis registros em ordem cronológica.
+- **Atrasados são parte dos pendentes**. A visão não representa o mês em que o dinheiro entrou no caixa, nem comprova pagamentos bancários.

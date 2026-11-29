@@ -267,7 +267,20 @@ function money(cents){
 async function loadMonthlyPayments(){
  const month=$('paymentMonthlyMonth').value;
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return;
- const data=await request('/admin/payments/monthly?'+new URLSearchParams({month}));
+ const [data,trend]=await Promise.all([
+  request('/admin/payments/monthly?'+new URLSearchParams({month})),
+  request('/admin/payments/trend?'+new URLSearchParams({month}))
+ ]);
+ const trendArea=$('paymentTrendRows');trendArea.replaceChildren();
+ for(const entry of trend.months){
+  const row=document.createElement('tr');
+  const [year,number]=entry.month.split('-');
+  td(row,number+'/'+year);
+  td(row,money(entry.paid_cents)+' ('+entry.paid_count+')');
+  td(row,money(entry.pending_cents)+' ('+entry.pending_count+')');
+  td(row,money(entry.overdue_cents)+' ('+entry.overdue_count+')');
+  trendArea.append(row);
+ }
  const stats=$('paymentMonthlyStats');
  stats.replaceChildren();
  const labels=[
