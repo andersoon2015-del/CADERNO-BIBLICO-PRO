@@ -10,8 +10,8 @@ android {
         applicationId = "com.nexusplay.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         // Em produção, substitua pela URL HTTPS pública da API.
         val apiBase = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
         buildConfigField("String", "API_BASE_URL", "\"${apiBase}\"")
@@ -32,4 +32,5 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }

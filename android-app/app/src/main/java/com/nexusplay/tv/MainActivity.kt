@@ -63,11 +63,13 @@ data class Entry(
     val title: String,
     val kind: String,
     val synopsis: String,
-    val hasStream: Boolean
+    val hasStream: Boolean,
+    val logoUrl: String? = null,
+    val groupName: String = ""
 )
 
 // API calls must not run on the main thread. The caller uses Dispatchers.IO.
-private fun request(path: String, body: JSONObject? = null, token: String? = null): String {
+internal fun request(path: String, body: JSONObject? = null, token: String? = null): String {
     val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
@@ -148,7 +150,9 @@ private fun NexusPlayApp() {
                 val obj = array.getJSONObject(index)
                 Entry(
                     obj.optString("id"), obj.optString("title"), obj.optString("kind"),
-                    obj.optString("synopsis"), obj.optBoolean("has_stream", false)
+                    obj.optString("synopsis"), obj.optBoolean("has_stream", false),
+                    obj.optString("logo_url").takeIf { it.isNotBlank() && it != "null" },
+                    obj.optString("group_name")
                 )
             }
             errorMessage = ""
@@ -226,6 +230,18 @@ private fun NexusPlayApp() {
                 errorMessage = "Não foi possível entrar. Verifique suas credenciais e a conexão com o servidor."
             } finally { isLoggingIn = false }
         }
+        return
+    }
+
+    if (token != null && category == "live") {
+        LiveReceiver(
+            entries = entries.filter { it.kind == "live" },
+            token = token!!,
+            demoMode = demoMode,
+            deviceId = deviceId,
+            onHome = { category = "home" },
+            onReload = { catalogRefresh++ }
+        )
         return
     }
 
@@ -468,7 +484,7 @@ private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
 }
 
 @Composable
-private fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: () -> Unit) {
+internal fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var sessionId by remember(entry.id) { mutableStateOf<String?>(null) }
     var approvedUrl by remember(entry.id) { mutableStateOf<String?>(null) }

@@ -42,7 +42,7 @@ const allowed=wrap(async(req,res,next)=>{
  req.user.role=u.role;next();
 });
 app.get('/catalog',auth,allowed,wrap(async(req,res)=>{
- const {rows}=await db.query('SELECT id,title,kind,synopsis,(stream_url IS NOT NULL AND stream_url <> \'\') AS has_stream FROM contents WHERE published=true ORDER BY created_at DESC LIMIT 1000');
+ const {rows}=await db.query('SELECT id,title,kind,synopsis,logo_url,group_name,(stream_url IS NOT NULL AND stream_url <> \'\') AS has_stream FROM contents WHERE published=true ORDER BY created_at DESC LIMIT 1000');
  res.json(rows);
 }));
 app.get('/admin/dashboard',auth,allowed,admin,wrap(async(_req,res)=>{
