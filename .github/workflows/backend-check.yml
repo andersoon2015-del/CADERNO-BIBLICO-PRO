@@ -67,16 +67,18 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
-      - name: Verificar script e testar backup e restauração em banco isolado
+      - name: Verificar backup e restauração com cliente PostgreSQL 16
         run: |
           bash -n backend/backup-db.sh
-          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl -f "$RUNNER_TEMP/nexus-play-ci.dump"
-          pg_restore --list "$RUNNER_TEMP/nexus-play-ci.dump" > /dev/null
-          createdb -h 127.0.0.1 -U nexus_test nexus_restore_test
-          pg_restore -h 127.0.0.1 -U nexus_test -d nexus_restore_test --no-owner --no-acl --exit-on-error "$RUNNER_TEMP/nexus-play-ci.dump"
-          psql -h 127.0.0.1 -U nexus_test -d nexus_restore_test -Atc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public'" | grep -v '^0$'
-        env:
-          PGPASSWORD: test_password_ci_only
+          docker run --rm --network host -e PGPASSWORD=test_password_ci_only -v "$RUNNER_TEMP:/backup" postgres:16-alpine \
+            pg_dump -h 127.0.0.1 -U nexus_test -d nexus_test --format=custom --no-owner --no-acl -f /backup/nexus-play-ci.dump
+          docker run --rm -v "$RUNNER_TEMP:/backup:ro" postgres:16-alpine pg_restore --list /backup/nexus-play-ci.dump > /dev/null
+          docker run --rm --network host -e PGPASSWORD=test_password_ci_only postgres:16-alpine \
+            createdb -h 127.0.0.1 -U nexus_test nexus_restore_test
+          docker run --rm --network host -e PGPASSWORD=test_password_ci_only -v "$RUNNER_TEMP:/backup:ro" postgres:16-alpine \
+            pg_restore -h 127.0.0.1 -U nexus_test -d nexus_restore_test --no-owner --no-acl --exit-on-error /backup/nexus-play-ci.dump
+          docker run --rm --network host -e PGPASSWORD=test_password_ci_only postgres:16-alpine \
+            psql -h 127.0.0.1 -U nexus_test -d nexus_restore_test -Atc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public'" | grep -v '^0$'
       - name: Criar administrador de teste
         working-directory: backend
         run: node bootstrap-admin.mjs
