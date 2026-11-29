@@ -27,7 +27,7 @@ export function createPlaybackRouter({db,auth,allowed,admin,wrap}) {
         return res.status(403).json({error:'Acesso ou assinatura inválidos'});
       }
       const media=await conn.query(
-        'SELECT id,stream_url FROM contents WHERE id=$1 AND published=true',
+        'SELECT id,stream_url FROM contents WHERE id=$1 AND published=true FOR SHARE',
         [content_id]
       );
       const streamUrl=safeStreamUrl(media.rows[0]?.stream_url);
@@ -63,7 +63,8 @@ export function createPlaybackRouter({db,auth,allowed,admin,wrap}) {
     const {rowCount}=await db.query(
       `UPDATE playback_sessions SET last_heartbeat_at=now()
        WHERE id=$1 AND user_id=$2 AND stopped_at IS NULL
-       AND last_heartbeat_at>now()-($3::int * interval '1 second')`,
+       AND last_heartbeat_at>now()-($3::int * interval '1 second')
+       AND EXISTS (SELECT 1 FROM contents c WHERE c.id=playback_sessions.content_id AND c.published=true)`,
       [req.params.id,req.user.sub,SESSION_TTL_SECONDS]
     );
     if(!rowCount)return res.status(404).json({error:'Sessão encerrada ou expirada'});

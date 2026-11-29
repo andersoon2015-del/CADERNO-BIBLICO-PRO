@@ -150,3 +150,10 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A API `POST /admin/clients/:id/sessions/stop-all` somente permite acesso administrativo, encerra todas as sessões do cliente e devolve a quantidade encerrada.
 - A operação usa o mesmo bloqueio de linha em PostgreSQL que o início de reprodução, para evitar que uma nova sessão seja registrada durante a desconexão.
 - O cliente não é bloqueado: ele pode começar a assistir novamente após a desconexão. Como links externos de mídia já entregues não são revogáveis por esta API, o fechamento físico imediato ainda exige controle na origem/gateway de mídia.
+
+## Ocultar um conteúdo durante a reprodução
+- Ao **ocultar** um item ou atualizar sua URL de origem no painel, o backend encerra as sessões registradas daquele conteúdo na mesma transação da alteração.
+- A rota `/playback/start` usa bloqueio compartilhado na linha do conteúdo, evitando começar uma nova sessão em paralelo ao ato de ocultar.
+- O heartbeat verifica que o conteúdo ainda está publicado; o Android fecha o player ao receber falha de autorização no próximo heartbeat (normalmente em até 30 segundos, conforme conexão).
+- Reexibir o conteúdo não ressuscita sessões antigas: o cliente precisa iniciar uma nova reprodução.
+- **Limitação:** a API não revoga a URL original entregue a um player ou aplicativo externo. Isso exige infraestrutura licenciada de mídia com controle na origem e URLs temporárias.

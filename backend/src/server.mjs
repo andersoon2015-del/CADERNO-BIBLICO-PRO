@@ -185,14 +185,25 @@ app.patch('/admin/contents/:id',auth,allowed,admin,wrap(async(req,res)=>{
  const parsed=contentPatchSchema.safeParse(req.body);
  if(!id.success||!parsed.success)return res.status(400).json({error:'Dados do conteúdo inválidos'});
  const x=parsed.data;
- const update=await db.query(
-  "UPDATE contents SET title=COALESCE($2,title),kind=COALESCE($3,kind),synopsis=COALESCE($4,synopsis),published=COALESCE($5,published),stream_url=CASE WHEN $6 THEN $7 ELSE stream_url END WHERE id=$1 RETURNING id,title,kind,synopsis,published,created_at",
-  [id.data,x.title??null,x.kind??null,x.synopsis??null,x.published??null,
-   Object.prototype.hasOwnProperty.call(x,'stream_url'),x.stream_url??null]
- );
- if(!update.rows.length)return res.status(404).json({error:'Conteúdo não encontrado'});
- res.json(update.rows[0]);
+ const conn=await db.connect();
+ try{
+  await conn.query('BEGIN');
+  const update=await conn.query(
+   "UPDATE contents SET title=COALESCE($2,title),kind=COALESCE($3,kind),synopsis=COALESCE($4,synopsis),published=COALESCE($5,published),stream_url=CASE WHEN $6 THEN $7 ELSE stream_url END WHERE id=$1 RETURNING id,title,kind,synopsis,published,created_at",
+   [id.data,x.title??null,x.kind??null,x.synopsis??null,x.published??null,
+    Object.prototype.hasOwnProperty.call(x,'stream_url'),x.stream_url??null]
+  );
+  if(!update.rows.length){await conn.query('ROLLBACK');return res.status(404).json({error:'Conteúdo não encontrado'});}
+  // Ocultar ou trocar a origem invalida sessões autorizadas anteriormente.
+  if(x.published===false||Object.hasOwn(x,'stream_url')){
+   await conn.query('UPDATE playback_sessions SET stopped_at=now() WHERE content_id=$1 AND stopped_at IS NULL',[id.data]);
+  }
+  await conn.query('COMMIT');
+  res.json(update.rows[0]);
+ }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{conn.release();}
 }));
+
 app.use(createPlaybackRouter({db,auth,allowed,admin,wrap}));
 app.use(createImportsRouter({db,auth,allowed,admin,wrap}));
 app.use(createEpgRouter({db,auth,allowed,admin,wrap}));
