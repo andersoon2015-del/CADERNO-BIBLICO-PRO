@@ -163,3 +163,10 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - Endpoint administrativo `GET /admin/clients/search?q=&filter=&limit=&offset=` com limite máximo de 100 resultados por requisição; responde `{items,total,limit,offset}`.
 - O endpoint legado `GET /admin/clients` permanece inalterado para compatibilidade com outros controles do painel.
 - A busca considera clientes válidos como `active` e com assinatura no futuro; clientes ativos sem vencimento não entram em `active`, mas continuam visíveis em `all`.
+
+## Exportar relatório de assinantes (CSV)
+- Na aba **Clientes**, o botão **Exportar relatório CSV** baixa a listagem correspondente à busca e situação escolhidas, sem limitar-se à página atual.
+- O arquivo usa UTF-8 com BOM, delimitador ponto e vírgula e colunas **Login, Situação, Vencimento UTC, Cadastro UTC**; não contém senhas, hashes nem URLs de transmissão.
+- A rota `GET /admin/clients/export?q=&filter=` exige administrador. Respostas incluem `Cache-Control: private, no-store`.
+- Para evitar arquivos gigantes e esgotamento de memória, a exportação retorna erro quando o resultado excede 5.000 clientes; nesse caso refine a pesquisa.
+- Campos textuais são delimitados com aspas e valores que parecem fórmulas de planilha recebem apóstrofo inicial.

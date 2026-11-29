@@ -106,21 +106,54 @@ const clientSearchSchema=z.object({
  limit:z.coerce.number().int().min(1).max(100).default(30),
  offset:z.coerce.number().int().min(0).max(100000).default(0)
 }).strict();
-app.get('/admin/clients/search',auth,allowed,admin,wrap(async(req,res)=>{
- const parsed=clientSearchSchema.safeParse(req.query);
- if(!parsed.success)return res.status(400).json({error:'Filtros de clientes inválidos'});
- const {q,filter,limit,offset}=parsed.data;
- const where=String.raw`WHERE role='client' AND ($1='' OR strpos(lower(username),lower($1))>0)
+const clientWhere=String.raw`WHERE role='client' AND ($1='' OR strpos(lower(username),lower($1))>0)
   AND ($2='all'
    OR ($2='active' AND status='active' AND expires_at>now())
    OR ($2='blocked' AND status='blocked')
    OR ($2='expired' AND status='active' AND expires_at<=now())
    OR ($2='soon' AND status='active' AND expires_at>now() AND expires_at<=now()+interval '7 days'))`;
+app.get('/admin/clients/search',auth,allowed,admin,wrap(async(req,res)=>{
+ const parsed=clientSearchSchema.safeParse(req.query);
+ if(!parsed.success)return res.status(400).json({error:'Filtros de clientes inválidos'});
+ const {q,filter,limit,offset}=parsed.data;
+
  const [count,items]=await Promise.all([
-  db.query('SELECT count(*)::int AS total FROM app_users '+where,[q,filter]),
+  db.query('SELECT count(*)::int AS total FROM app_users '+clientWhere,[q,filter]),
   db.query('SELECT id,username,status,expires_at,created_at FROM app_users '+where+' ORDER BY created_at DESC,id DESC LIMIT $3 OFFSET $4',[q,filter,limit,offset])
  ]);
  res.json({items:items.rows,total:count.rows[0].total,limit,offset});
+}));
+const clientExportSchema=clientSearchSchema.pick({q:true,filter:true});
+const csvCell=value=>{
+ const raw=String(value??'');
+ // Não permitir fórmulas ao abrir campos em aplicativos de planilhas.
+ const guarded=/^[\s]*[=+\-@]/.test(raw)?'\''+raw:raw;
+ return '"'+guarded.replaceAll('"','""')+'"';
+};
+app.get('/admin/clients/export',auth,allowed,admin,wrap(async(req,res)=>{
+ const parsed=clientExportSchema.safeParse(req.query);
+ if(!parsed.success)return res.status(400).json({error:'Filtros de exportação inválidos'});
+ const {q,filter}=parsed.data;
+ const {rows:[counter]}=await db.query(
+  'SELECT count(*)::int AS total FROM app_users '+clientWhere,[q,filter]
+ );
+ if(counter.total>5000)return res.status(409).json({error:'Mais de 5000 clientes encontrados; refine a pesquisa para exportar'});
+ const {rows}=await db.query(
+  'SELECT username,status,expires_at,created_at FROM app_users '+clientWhere+
+  ' ORDER BY created_at DESC,id DESC LIMIT 5000',[q,filter]
+ );
+ const lines=[
+  ['Login','Situação','Vencimento (UTC)','Cadastro (UTC)'].map(csvCell).join(';'),
+  ...rows.map(client=>[
+   client.username,client.status,
+   client.expires_at?new Date(client.expires_at).toISOString():'',
+   new Date(client.created_at).toISOString()
+  ].map(csvCell).join(';'))
+ ];
+ res.set('Content-Type','text/csv; charset=utf-8');
+ res.set('Content-Disposition','attachment; filename="nexus-play-clientes.csv"');
+ res.set('Cache-Control','private, no-store');
+ res.send('\uFEFF'+lines.join('\r\n')+'\r\n');
 }));
 app.get('/admin/clients',auth,allowed,admin,wrap(async(_req,res)=>{
  const {rows}=await db.query("SELECT id,username,status,expires_at,created_at FROM app_users WHERE role='client' ORDER BY created_at DESC LIMIT 500");res.json(rows);

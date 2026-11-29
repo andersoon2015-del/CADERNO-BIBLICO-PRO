@@ -411,3 +411,29 @@ $('clientNext').onclick=()=>{
  clientPage++;
  load('clients').catch(error=>notify(error.message));
 };
+
+$('clientExport').onclick=async()=>{
+ const button=$('clientExport');
+ const params=new URLSearchParams({
+  q:$('clientSearchQuery').value.trim(),
+  filter:$('clientSearchFilter').value
+ });
+ button.disabled=true;
+ try{
+  const response=await fetch(API+'/admin/clients/export?'+params.toString(),{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){
+   const data=await response.json().catch(()=>({}));
+   throw Error(data.error||'Falha ao exportar clientes');
+  }
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='nexus-play-clientes.csv';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  notify('Relatório CSV gerado conforme os filtros selecionados.');
+ }catch(error){notify(error.message);}
+ finally{button.disabled=false;}
+};
