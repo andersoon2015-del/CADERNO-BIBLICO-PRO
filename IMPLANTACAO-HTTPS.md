@@ -18,11 +18,12 @@ Esta configuração **não coloca o sistema no ar sozinha**. Requer VPS/servidor
 3. Instale Docker Engine e Docker Compose na VPS com atualizações de segurança.
 4. Copie `.env.production.example` para `.env` **somente no servidor**. Defina `NEXUS_DOMAIN` (apenas host, sem https), `TLS_CONTACT_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Configure segredos fortes, não reutilizados.
 5. Faça o backup de qualquer banco existente antes de alterar serviços. Não reutilize um banco de testes com dados reais.
-6. Revise `docker compose -f compose.production.yml config` sem compartilhar sua saída, pois ela pode conter segredos.
-7. Inicie somente depois de estar pronto para tornar a aplicação acessível: `docker compose -f compose.production.yml up -d --build`.
-8. Crie o administrador: `docker compose -f compose.production.yml exec api node src/seed-admin.mjs`.
-9. Teste o painel em `https://SEU_DOMINIO/` e o endpoint `https://SEU_DOMINIO/api/health/ready`.
-10. Compile o APK com a opção `api_base_url=https://SEU_DOMINIO/api` no fluxo **Compilar APK Android TV (teste)**, usando a branch de testes. Esse APK ainda é debug.
+6. Antes de subir, valide as variáveis no servidor com `node --env-file=.env deploy/preflight.mjs`. Esse comando não imprime segredos, não acessa a rede e bloqueia valores de exemplo.
+7. Revise `docker compose -f compose.production.yml config` sem compartilhar sua saída, pois ela pode conter segredos.
+8. Inicie somente depois de estar pronto para tornar a aplicação acessível: `docker compose -f compose.production.yml up -d --build`.
+9. Crie o administrador: `docker compose -f compose.production.yml exec api node src/seed-admin.mjs`.
+10. Teste o painel em `https://SEU_DOMINIO/` e o endpoint `https://SEU_DOMINIO/api/health/ready`.
+11. Compile o APK com a opção `api_base_url=https://SEU_DOMINIO/api` no fluxo **Compilar APK Android TV (teste)**, usando a branch de testes. Esse APK ainda é debug.
 
 ## Limitações importantes
 

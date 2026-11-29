@@ -78,6 +78,8 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
 
+      - name: Validar regras de segurança da configuração
+        run: node --test backend/test/deployment-config.test.mjs
       - name: Validar modelo HTTPS sem publicar serviços
         env:
           POSTGRES_PASSWORD: test-only-database-pass
