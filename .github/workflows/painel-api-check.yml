@@ -4,6 +4,8 @@ on:
     paths:
       - 'backend/**'
       - 'admin-web/**'
+      - 'compose.staging.yml'
+      - '.env.staging.example'
       - '.github/workflows/painel-api-check.yml'
   workflow_dispatch:
 permissions:
@@ -75,3 +77,24 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build
+
+      - name: Testar painel e API juntos via Docker Compose
+        env:
+          POSTGRES_PASSWORD: integration-only-test-pass
+          JWT_SECRET: ci-only-random-secret-with-at-least-32-characters
+          ADMIN_USERNAME: docker_admin
+          ADMIN_PASSWORD: integration-strong-test-password
+        run: |
+          docker compose -f compose.staging.yml config --quiet
+          docker compose -f compose.staging.yml up -d --build --wait
+          docker compose -f compose.staging.yml exec -T api node src/seed-admin.mjs
+          curl --fail --silent http://127.0.0.1:8080/ | grep -q "Nexus Play"
+          curl --fail --silent http://127.0.0.1:8080/api/health/ready | grep -q '"ready":true'
+      - name: Limpar ambiente de integração
+        if: always()
+        env:
+          POSTGRES_PASSWORD: integration-only-test-pass
+          JWT_SECRET: ci-only-random-secret-with-at-least-32-characters
+          ADMIN_USERNAME: docker_admin
+          ADMIN_PASSWORD: integration-strong-test-password
+        run: docker compose -f compose.staging.yml down --volumes --remove-orphans

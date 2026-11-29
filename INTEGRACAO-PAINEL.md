@@ -80,3 +80,9 @@ Esta etapa **não publica nada na internet** e não configura cobrança. O backe
 - Pagamento marcado como pago **não renova a assinatura automaticamente**; a renovação é uma ação separada do administrador, para evitar liberações indevidas.
 - Migração: `backend/sql/006_payments.sql`. Execute `npm run db:migrate` no ambiente de testes antes de iniciar a API.
 - O GitHub Actions testa criação, consulta, confirmação, autorização de administrador e ausência de renovação automática.
+
+## Painel, API e PostgreSQL em um único ambiente de testes
+- Foi adicionado `compose.staging.yml` para executar **os três serviços juntos** com o painel web no endereço local `http://127.0.0.1:8080`.
+- A interface usa `/api` via proxy Nginx, então não depende de configurar CORS no navegador local para funcionar.
+- O banco e a API ficam somente na rede interna do Docker. O acesso ao painel é limitado ao loopback local; isso **não é uma publicação na internet**.
+- Consulte o passo a passo completo em `TESTAR-PAINEL-LOCAL.md`. O GitHub Actions valida a configuração e sobe o ambiente com credenciais de CI exclusivamente para testes.
