@@ -52,6 +52,30 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
   const viewerDenied=await api('/admin/summary',{token:viewerToken});
   expectStatus(viewerDenied,403);
 
+  const deniedExpiry=await api('/admin/users/'+userRecord.id+'/expiry',{
+    method:'POST',token:viewerToken,body:{expires_at:null}
+  });
+  expectStatus(deniedExpiry,403);
+
+  const futureExpiry=new Date(Date.now()+7*24*3600*1000).toISOString();
+  const updateExpiry=await api('/admin/users/'+userRecord.id+'/expiry',{
+    method:'POST',token:adminToken,body:{expires_at:futureExpiry}
+  });
+  expectStatus(updateExpiry,200);
+  const renewed=await api('/admin/users',{token:adminToken});
+  expectStatus(renewed,200);
+  assert.equal(new Date(renewed.data.find(u=>u.id===userRecord.id).expires_at).toISOString(),futureExpiry);
+
+  const badExpiry=await api('/admin/users/'+userRecord.id+'/expiry',{
+    method:'POST',token:adminToken,body:{expires_at:'dia-qualquer'}
+  });
+  expectStatus(badExpiry,400);
+
+  const clearExpiry=await api('/admin/users/'+userRecord.id+'/expiry',{
+    method:'POST',token:adminToken,body:{expires_at:null}
+  });
+  expectStatus(clearExpiry,200);
+
   const draft=await api('/admin/content',{method:'POST',token:adminToken,body:{
     title:'Canal de teste autorizado',kind:'live',synopsis:'Somente validação automatizada',
     stream_url:'https://example.com/test-stream.m3u8',published:false
