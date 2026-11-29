@@ -130,3 +130,7 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 ## Verificação de integridade de tabelas essenciais
 - O endpoint `/health/ready` também verifica tabelas de pagamentos, auditoria financeira, renovação de assinaturas e sessões de reprodução.
 - Se faltar uma dessas tabelas, responde HTTP 503 até que as migrações sejam aplicadas, evitando um resultado de prontidão enganoso. O endpoint de prontidão não comprova que vídeos ou serviços externos estejam funcionando.
+
+## Limite de login nos testes
+- O limite de login é de **15 tentativas por 15 minutos** em execução normal. Quando o processo da API roda explicitamente com `NODE_ENV=test`, o limite é ampliado para **150** durante os testes automatizados concorrentes.
+- O modelo de produção em Docker define `NODE_ENV=production`; jamais configure o servidor público como `test`.

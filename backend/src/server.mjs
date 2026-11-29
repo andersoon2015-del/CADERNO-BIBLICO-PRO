@@ -34,7 +34,7 @@ const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json(
 const loginSchema=z.object({username:z.string().min(1).max(120),password:z.string().min(1)});
 const clientSchema=z.object({username:z.string().min(3).max(80),password:z.string().min(8),expires_at:z.string().datetime({offset:true}).nullable().optional()});
 const contentSchema=z.object({title:z.string().min(1).max(250),kind:z.enum(['live','movie','series','anime']),synopsis:z.string().max(4000).default(''),stream_url:z.string().url().max(3000).nullable().optional(),published:z.boolean().default(false)});
-const limiter=rateLimit({windowMs:15*60*1000,limit:15,standardHeaders:'draft-7',legacyHeaders:false});
+const limiter=rateLimit({windowMs:15*60*1000,limit:process.env.NODE_ENV==='test'?150:15,standardHeaders:'draft-7',legacyHeaders:false});
 app.get('/health',(_req,res)=>res.json({ok:true,service:'nexus-play-api'}));
 app.get('/health/ready',wrap(async(_req,res)=>{
  const [connection,tables]=await Promise.all([

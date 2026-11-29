@@ -34,6 +34,7 @@ jobs:
       ADMIN_PASSWORD: senha-temporaria-para-o-ci
       ADMIN_ORIGIN: http://localhost:5173
       PORT: '4000'
+      NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
