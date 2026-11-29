@@ -144,3 +144,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A API agora considera `device_id` estável por instalação e, ao iniciar uma nova reprodução autorizada no mesmo aparelho, encerra a sessão anterior daquele aparelho dentro da transação.
 - Trocar de canal não ocupa uma segunda tela. Três aparelhos distintos ainda podem reproduzir, mas a quarta tela retorna HTTP 409.
 - A sessão substituída não aceita novos heartbeats. O identificador de aparelho declarado pelo cliente não equivale a atestado criptográfico de hardware; bloqueio forte de acesso requer controles adicionais na distribuição da mídia.
+
+## Desconectar todas as telas de um cliente
+- A seção **Clientes → Ver telas** agora oferece **Desconectar todas as telas**, com confirmação antes da ação.
+- A API `POST /admin/clients/:id/sessions/stop-all` somente permite acesso administrativo, encerra todas as sessões do cliente e devolve a quantidade encerrada.
+- A operação usa o mesmo bloqueio de linha em PostgreSQL que o início de reprodução, para evitar que uma nova sessão seja registrada durante a desconexão.
+- O cliente não é bloqueado: ele pode começar a assistir novamente após a desconexão. Como links externos de mídia já entregues não são revogáveis por esta API, o fechamento físico imediato ainda exige controle na origem/gateway de mídia.

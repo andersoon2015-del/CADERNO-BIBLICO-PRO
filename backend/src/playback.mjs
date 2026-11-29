@@ -92,6 +92,28 @@ export function createPlaybackRouter({db,auth,allowed,admin,wrap}) {
     res.json(rows);
   }));
 
+  router.post('/admin/clients/:id/sessions/stop-all',auth,allowed,admin,wrap(async(req,res)=>{
+    const id=uuid.safeParse(req.params.id);
+    if(!id.success)return res.status(400).json({error:'Cliente inválido'});
+    const conn=await db.connect();
+    try {
+      await conn.query('BEGIN');
+      // Mesmo bloqueio de linha usado em /playback/start; evita que outra
+      // sessão seja criada simultaneamente à operação administrativa.
+      const {rowCount}=await conn.query(
+        "SELECT id FROM app_users WHERE id=$1 AND role='client' FOR UPDATE",[id.data]
+      );
+      if(!rowCount){await conn.query('ROLLBACK');return res.status(404).json({error:'Cliente não encontrado'});}
+      const ended=await conn.query(
+        'UPDATE playback_sessions SET stopped_at=now() WHERE user_id=$1 AND stopped_at IS NULL',
+        [id.data]
+      );
+      await conn.query('COMMIT');
+      res.json({ok:true,ended:ended.rowCount});
+    }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error;}
+    finally{conn.release();}
+  }));
+
   router.post('/admin/sessions/:id/stop',auth,allowed,admin,wrap(async(req,res)=>{
     if(!uuid.safeParse(req.params.id).success)return res.status(400).json({error:'Sessão inválida'});
     const {rowCount}=await db.query(

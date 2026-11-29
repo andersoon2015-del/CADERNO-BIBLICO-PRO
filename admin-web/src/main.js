@@ -96,6 +96,20 @@ async function showSessions(user){
  try{
    const sessions=await request('/admin/clients/'+encodeURIComponent(user.id)+'/sessions');
    if(!sessions.length){const p=document.createElement('p');p.textContent='Nenhuma reprodução ativa';host.append(p);return;}
+   if(sessions.length){
+     const stopAll=document.createElement('button');
+     stopAll.className='secondary';stopAll.textContent='Desconectar todas as telas';
+     stopAll.onclick=async()=>{
+       if(!confirm('Encerrar todas as reproduções de '+user.username+'?'))return;
+       stopAll.disabled=true;
+       try{
+         const result=await request('/admin/clients/'+encodeURIComponent(user.id)+'/sessions/stop-all',{method:'POST'});
+         await showSessions(user);
+         notify('Sessões encerradas: '+result.ended);
+       }catch(error){stopAll.disabled=false;notify(error.message);}
+     };
+     host.append(stopAll);
+   }
    for(const session of sessions){
      const row=document.createElement('div');row.style.padding='12px';row.style.borderBottom='1px solid #294160';
      const label=document.createElement('span');
