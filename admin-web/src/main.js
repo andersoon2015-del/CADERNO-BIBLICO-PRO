@@ -6,7 +6,7 @@ function screen(on){$('app').classList.toggle('hidden',!on);$('login').classList
 function td(row,text){const cell=document.createElement('td');cell.textContent=text??'—';row.append(cell);return cell;}
 function switchView(id){['dashboard','clients','contents','imports','epg','finance','security'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
 async function load(id){if(id==='dashboard'){const d=await request('/admin/dashboard');$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)})}
-if(id==='clients'){const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
+if(id==='clients'){await loadSubscriptionAudit();const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
 const sessions=document.createElement('button');
 sessions.className='secondary';sessions.textContent='Ver telas';
 sessions.style.marginLeft='8px';
@@ -318,3 +318,19 @@ $('adminPasswordForm').onsubmit=async event=>{
   alert('Senha atualizada. Entre novamente com a nova senha.');
  }catch(error){notify(error.message);}
 };
+
+async function loadSubscriptionAudit(){
+ const events=await request('/admin/subscriptions/audit');
+ const target=$('subscriptionAudit');target.replaceChildren();
+ if(!events.length){
+  const line=document.createElement('p');line.textContent='Nenhuma renovação registrada';target.append(line);
+ }
+ for(const e of events){
+  const row=document.createElement('p');
+  row.textContent=new Date(e.created_at).toLocaleString('pt-BR')+
+   ' · '+e.actor+' renovou '+e.client_name+' por '+e.days+
+   ' dias · Novo vencimento: '+new Date(e.expires_at).toLocaleDateString('pt-BR');
+  target.append(row);
+ }
+}
+$('refreshSubscriptionAudit').onclick=()=>loadSubscriptionAudit().catch(e=>notify(e.message));

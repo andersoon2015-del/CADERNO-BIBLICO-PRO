@@ -8,6 +8,10 @@
 <p id="notice" role="status"></p>
 <section id="dashboard"><h2>Resumo</h2><div class="stats" id="stats"></div><button class="secondary" id="refresh">Atualizar dados</button></section>
 <section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div>
+<h3>Histórico de renovações</h3>
+<p>Últimas 200 renovações manuais realizadas no painel.</p>
+<button id="refreshSubscriptionAudit" type="button" class="secondary">Atualizar histórico</button>
+<div id="subscriptionAudit" aria-live="polite"></div>
 <form id="resetClientPasswordForm" class="hidden" autocomplete="off">
 <h3>Redefinir senha do cliente</h3><p id="resetClientLabel"></p>
 <input type="hidden" id="resetClientId">
