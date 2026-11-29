@@ -10,11 +10,29 @@ android {
         applicationId = "com.nexusplay.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.2"
-        // Em produção, substitua pela URL HTTPS pública da API.
-        val apiBase = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
-        buildConfigField("String", "API_BASE_URL", "\"${apiBase}\"")
+        versionCode = 4
+        versionName = "0.1.3"
+
+    }
+    buildTypes {
+        getByName("debug") {
+            val url = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
+            buildConfigField("String", "API_BASE_URL", "\\"${url}\\"")
+        }
+        getByName("release") {
+            val url = providers.gradleProperty("nexusReleaseApiBaseUrl").orNull
+            val buildingRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+            if (buildingRelease) {
+                require(!url.isNullOrBlank()) { "Informe -PnexusReleaseApiBaseUrl=https://seu-dominio para gerar release." }
+                val parsed = runCatching { java.net.URI(url) }.getOrNull()
+                require(parsed?.scheme.equals("https", ignoreCase = true) &&
+                    !parsed?.host.isNullOrBlank() && parsed?.host != "localhost" &&
+                    parsed?.host != "127.0.0.1" && parsed?.host != "10.0.2.2" &&
+                    parsed?.host?.endsWith(".local") != true) { "Release exige API HTTPS pública." }
+            }
+            buildConfigField("String", "API_BASE_URL", "\\"${url ?: "https://invalid.example"}\\"")
+            isMinifyEnabled = false
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
