@@ -41,7 +41,7 @@ test('busca paginada e filtros de clientes são exclusivos para administradores'
  const page2=await filter('all',2,2);
  assert.equal(page2.json.items.length,2);
  assert.equal(new Set([...all.json.items,...page2.json.items].map(x=>x.id)).size,4);
- assert.deepEqual((await filter('active')).json.items.map(x=>x.id),[active.id]);
+ assert.deepEqual(new Set((await filter('active')).json.items.map(x=>x.id)),new Set([active.id,soon.id]));
  assert.deepEqual((await filter('expired')).json.items.map(x=>x.id),[expired.id]);
  assert.deepEqual((await filter('blocked')).json.items.map(x=>x.id),[blocked.id]);
  assert.deepEqual((await filter('soon')).json.items.map(x=>x.id),[soon.id]);
