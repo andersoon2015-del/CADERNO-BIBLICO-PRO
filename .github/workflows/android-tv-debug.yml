@@ -3,6 +3,10 @@ name: Compilar APK Android TV (teste)
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android-tv-debug.yml'
   push:
     paths:
       - 'android-app/**'
