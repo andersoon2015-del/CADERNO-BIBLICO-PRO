@@ -17,7 +17,7 @@ android {
     buildTypes {
         getByName("debug") {
             val url = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
-            buildConfigField("String", "API_BASE_URL", "\\"${url}\\"")
+            buildConfigField("String", "API_BASE_URL", "\"${url}\"")
         }
         getByName("release") {
             val url = providers.gradleProperty("nexusReleaseApiBaseUrl").orNull
@@ -30,7 +30,7 @@ android {
                     parsed?.host != "127.0.0.1" && parsed?.host != "10.0.2.2" &&
                     parsed?.host?.endsWith(".local") != true) { "Release exige API HTTPS pública." }
             }
-            buildConfigField("String", "API_BASE_URL", "\\"${url ?: "https://invalid.example"}\\"")
+            buildConfigField("String", "API_BASE_URL", "\"${url ?: "https://invalid.example"}\"")
             isMinifyEnabled = false
         }
     }
