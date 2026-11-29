@@ -48,6 +48,16 @@ jobs:
           node --check backend/integration.test.mjs
       - name: Verificar imagem Docker do backend
         run: docker build --tag nexus-play-backend:ci backend
+      - name: Validar configuração de implantação HTTPS
+        run: |
+          docker compose --env-file backend/.env.production.example -f backend/compose.prod.yaml config --quiet
+      - name: Validar configuração do proxy HTTPS
+        run: |
+          docker run --rm \
+            -e NEXUS_DOMAIN=api.example.com \
+            -e NEXUS_ACME_EMAIL=administrador@example.com \
+            -v "$PWD/backend/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Instalar dependências
         working-directory: backend
         run: npm install --no-audit --no-fund
