@@ -64,6 +64,16 @@ async function handler(req,res){
   const pathname=new URL(req.url||'/', 'http://localhost').pathname;
   const method=req.method||'GET';
   if(pathname==='/health'&&method==='GET'){send(res,200,{ok:true});return;}
+  if(pathname==='/ready'&&method==='GET'){
+    // A verificação de prontidão valida o banco, mas não revela detalhes da conexão.
+    try{
+      await pool.query('SELECT 1');
+      send(res,200,{ready:true});
+    }catch{
+      send(res,503,{ready:false});
+    }
+    return;
+  }
   if(pathname==='/admin'&&method==='GET'){
     const html=await readFile(new URL('./admin.html',import.meta.url));
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
