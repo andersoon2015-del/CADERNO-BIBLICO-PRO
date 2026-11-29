@@ -3,6 +3,12 @@ name: Compilar APK Android TV (teste)
 
 on:
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'URL HTTPS pública da API (vazio = compilação local para emulador)'
+        required: false
+        type: string
+        default: ''
   pull_request:
     paths:
       - 'android-app/**'
@@ -56,7 +62,19 @@ jobs:
 
       - name: Compilar APK Android TV
         working-directory: android-app
-        run: gradle --no-daemon --stacktrace assembleDebug
+        env:
+          NEXUS_API_URL: ${{ inputs.api_base_url }}
+        run: |
+          if [[ -n "$NEXUS_API_URL" ]]; then
+            if [[ ! "$NEXUS_API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/.*)?$ ]]; then
+              echo "ERRO: informe uma URL HTTPS válida, sem usuário e senha"
+              exit 1
+            fi
+            gradle --no-daemon --stacktrace assembleDebug "-PnexusApiBaseUrl=$NEXUS_API_URL"
+          else
+            echo "Sem API pública: criando APK apenas para testes no emulador"
+            gradle --no-daemon --stacktrace assembleDebug
+          fi
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4

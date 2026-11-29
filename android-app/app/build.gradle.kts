@@ -14,6 +14,9 @@ android {
         versionName = "0.1.3"
         // Em produção, substitua pela URL HTTPS pública da API.
         val apiBase = providers.gradleProperty("nexusApiBaseUrl").orElse("http://10.0.2.2:4000").get()
+        require(apiBase == "http://10.0.2.2:4000" || (apiBase.startsWith("https://") && !apiBase.contains("@"))) {
+            "Para celulares e TV Boxes, configure uma API HTTPS sem credenciais na URL"
+        }
         buildConfigField("String", "API_BASE_URL", "\"${apiBase}\"")
     }
     buildFeatures { compose = true; buildConfig = true }

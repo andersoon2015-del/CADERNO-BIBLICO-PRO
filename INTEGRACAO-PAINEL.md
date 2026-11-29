@@ -50,3 +50,11 @@ A rota `http://localhost:4000/health` verifica se a API está de pé.
 - O painel permite **editar título, tipo e sinopse** no mesmo espaço, e **publicar/ocultar** conteúdos cadastrados.
 - Ocultar remove o conteúdo do catálogo publicado sem apagá-lo do banco; URLs de mídia não são retornadas nos resultados administrativos.
 - Integração testada pelo arquivo `backend/test/content-admin-api.test.mjs` usando a API local do GitHub Actions.
+
+## APK para celular/TV Box físicos (URL da API)
+- Na aba **Actions**, abra **Compilar APK Android TV (teste)** e selecione **Run workflow** na branch apropriada.
+- O campo opcional `api_base_url` aceita somente o endereço **HTTPS** da sua API hospedada, por exemplo `https://api.exemplo.com` (sem login, senha, tokens ou parâmetros secretos).
+- Em branco, o APK continua apontando para `http://10.0.2.2:4000`, que só alcança a máquina de desenvolvimento no emulador Android.
+- O campo altera o endereço **durante a compilação**; não inicia nem hospeda o backend. Para login em celular físico, antes é necessário colocar o backend e PostgreSQL em um servidor com HTTPS.
+- **Não coloque credenciais administrativas ou links de playlists privadas nas variáveis do workflow.**
+- O APK deste fluxo é debug, apenas para testes, não distribuição comercial.
