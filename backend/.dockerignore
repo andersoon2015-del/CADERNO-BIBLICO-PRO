@@ -10,3 +10,8 @@ Dockerfile
 README.md
 integration.test.mjs
 schema.sql
+
+# Backups e exportações jamais entram na imagem da API
+backups/
+*.dump
+*.csv
