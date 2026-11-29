@@ -208,6 +208,38 @@ async function handler(req,res){
     await requireUser(req,true);const id=uuid(contentMatch[1]);
     await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
   }
+  if(pathname==='/admin/payments'&&method==='GET'){
+    await requireUser(req,true);
+    const r=await pool.query(
+      "SELECT pay.id,pay.user_id,u.username,pay.plan_id,pl.name AS plan_name,pay.amount_cents,pay.method,pay.status,pay.reference,pay.note,pay.created_at,pay.paid_at,pay.recorded_by FROM payments pay JOIN users u ON u.id=pay.user_id LEFT JOIN plans pl ON pl.id=pay.plan_id ORDER BY pay.created_at DESC LIMIT 500");
+    send(res,200,r.rows);return;
+  }
+  if(pathname==='/admin/payments'&&method==='POST'){
+    const admin=await requireUser(req,true);
+    const p=await body(req);
+    const methods=new Set(['pix','cash','transfer','card','other']);
+    if(!Number.isSafeInteger(p.amount_cents)||p.amount_cents<1||p.amount_cents>100000000||
+       !methods.has(p.method)||!['pending','paid'].includes(p.status)||
+       !validString(p.reference,120)||p.reference.trim().length<6||
+       (p.note!==undefined&&(typeof p.note!=='string'||p.note.length>500)))
+      fail(400,'Dados do pagamento inválidos');
+    const userId=uuid(p.user_id);
+    const linked=await pool.query("SELECT id,plan_id FROM users WHERE id=$1 AND role='viewer'",[userId]);
+    if(!linked.rowCount)fail(404,'Cliente não encontrado');
+    const id=randomUUID();
+    await pool.query(
+      "INSERT INTO payments(id,user_id,plan_id,amount_cents,method,status,reference,note,recorded_by,paid_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $6='paid' THEN NOW() ELSE NULL END)",
+      [id,userId,linked.rows[0].plan_id,p.amount_cents,p.method,p.status,p.reference.trim(),p.note||'',admin.id]);
+    send(res,201,{id});return;
+  }
+  const paymentConfirm=/^\/admin\/payments\/([^/]+)\/confirm$/.exec(pathname);
+  if(paymentConfirm&&method==='POST'){
+    await requireUser(req,true);
+    const id=uuid(paymentConfirm[1]);
+    const r=await pool.query("UPDATE payments SET status='paid',paid_at=NOW() WHERE id=$1 AND status='pending' RETURNING id",[id]);
+    if(!r.rowCount)fail(409,'Pagamento inexistente ou já confirmado');
+    send(res,200,{ok:true});return;
+  }
   if(pathname==='/admin/plans'&&method==='GET'){
     await requireUser(req,true);
     const r=await pool.query('SELECT id,name,price_cents,duration_days,active,created_at FROM plans ORDER BY created_at DESC');
