@@ -14,8 +14,8 @@ function btn(label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 }
 async function refresh(){
-  const [summary,contents,users]=await Promise.all([
-    api('/admin/summary'),api('/admin/content'),api('/admin/users')]);
+  const [summary,contents,users,plans]=await Promise.all([
+    api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
   el('contents').replaceChildren();
@@ -61,6 +61,24 @@ async function refresh(){
     }));
     tr.append(td);el('contents').append(tr);
   }
+  el('plans').replaceChildren();
+  for(const p of plans){
+    const tr=document.createElement('tr');
+    cell(tr,p.name);
+    cell(tr,(p.price_cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
+    cell(tr,p.duration_days+' dias');
+    cell(tr,p.active?'Ativo':'Inativo');
+    const td=document.createElement('td');
+    td.append(btn(p.active?'Desativar':'Ativar',async()=>{
+      try{
+        await api('/admin/plans/'+encodeURIComponent(p.id)+'/status',{
+          method:'POST',body:JSON.stringify({active:!p.active})
+        });
+        await refresh();notice('Status do plano atualizado');
+      }catch(e){notice(e.message,true);}
+    }));
+    tr.append(td);el('plans').append(tr);
+  }
   el('users').replaceChildren();
   for(const u of users){
     const tr=document.createElement('tr');
@@ -68,12 +86,29 @@ async function refresh(){
     cell(tr,u.username);cell(tr,u.role);
     cell(tr,!u.active?'Inativo':expired?'Vencido':'Ativo');
     cell(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR',{timeZone:'UTC'}):'Sem vencimento');
+    cell(tr,u.plan_name||'Não atribuído');
     const td=document.createElement('td');
     if(u.role!=='admin'){
       td.append(btn(u.active?'Desativar':'Ativar',async()=>{
         try{await api('/admin/users/'+encodeURIComponent(u.id)+'/status',
           {method:'POST',body:JSON.stringify({active:!u.active})});await refresh();notice('Status atualizado');}
         catch(e){notice(e.message,true);}
+      }));
+      td.append(btn('Alterar plano',async()=>{
+        const choices=plans.filter(p=>p.active||p.id===u.plan_id);
+        const options=choices.map(p=>p.id+' - '+p.name).join('\n');
+        const choice=prompt('Cole o ID do plano desejado (vazio remove):\n'+options,u.plan_id||'');
+        if(choice===null)return;
+        const planId=choice.trim()||null;
+        if(planId!==null&&!choices.some(p=>p.id===planId&&p.active)){
+          notice('Selecione o ID de um plano ativo',true);return;
+        }
+        try{
+          await api('/admin/users/'+encodeURIComponent(u.id)+'/plan',{
+            method:'POST',body:JSON.stringify({plan_id:planId})
+          });
+          await refresh();notice('Plano do cliente atualizado');
+        }catch(e){notice(e.message,true);}
       }));
       td.append(btn('Redefinir senha',()=>{
         resetTarget={id:u.id,username:u.username};
@@ -162,5 +197,24 @@ el('passwordResetForm').addEventListener('submit',async event=>{
     });
     el('passwordDialog').close();
     notice('Senha redefinida; o cliente deverá entrar novamente');
+  }catch(e){notice(e.message,true);}
+});
+
+el('planForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,f=new FormData(form);
+  const rawPrice=String(f.get('price')||'');
+  const [reais,centavos='']=rawPrice.split('.');
+  const cents=Number(reais)*100+Number((centavos+'00').slice(0,2));
+  const days=Number(f.get('duration_days'));
+  if(!/^\d+(?:\.\d{1,2})?$/.test(rawPrice)||!Number.isSafeInteger(cents)||cents<0||
+     !Number.isSafeInteger(days)||days<1||days>3650){
+    notice('Preço ou duração inválidos',true);return;
+  }
+  try{
+    await api('/admin/plans',{method:'POST',body:JSON.stringify({
+      name:f.get('name'),price_cents:cents,duration_days:days
+    })});
+    form.reset();await refresh();notice('Plano criado');
   }catch(e){notice(e.message,true);}
 });
