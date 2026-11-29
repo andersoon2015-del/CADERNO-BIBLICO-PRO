@@ -198,3 +198,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - O manifesto padrão do aplicativo estabelece `android:usesCleartextTraffic=false` para bloquear HTTP sem criptografia.
 - Apenas o manifesto `src/debug/AndroidManifest.xml` reabilita HTTP em compilações **debug**, para teste no emulador local `10.0.2.2`.
 - Os dois workflows Android verificam essa separação antes de compilar. APKs debug não devem ser distribuídos comercialmente; utilize HTTPS público e release assinado para produção.
+
+## Proteção extra para gerar release Android
+- A tarefa `preReleaseBuild` impede compilar uma versão release sem `-PnexusApiBaseUrl=https://dominio-publico/api`.
+- O endereço da API precisa ter esquema HTTPS, host válido e não pode conter credenciais, parâmetros ou fragmentos. A compilação debug local não é afetada.
+- Exemplo de build de release (ainda sem assinatura comercial configurada): `cd android-app && gradle assembleRelease -PnexusApiBaseUrl=https://play.seu-dominio.com/api`.
+- Um APK release sem assinatura de distribuição não está pronto para instalação comercial; a assinatura e um servidor HTTPS verdadeiro ainda precisam ser configurados.

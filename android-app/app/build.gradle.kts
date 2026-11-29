@@ -37,3 +37,22 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
 }
+
+// Uma compilação release não pode usar o endpoint do emulador ou HTTP.
+// A validação ocorre durante preReleaseBuild, sem impedir assembleDebug local.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        val configuredApi = providers.gradleProperty("nexusApiBaseUrl").orNull
+        val parsedApi = runCatching { java.net.URI(configuredApi ?: "") }.getOrNull()
+        require(
+            parsedApi != null &&
+            parsedApi.scheme.equals("https", ignoreCase = true) &&
+            !parsedApi.host.isNullOrBlank() &&
+            parsedApi.userInfo == null &&
+            parsedApi.rawFragment == null &&
+            parsedApi.rawQuery == null
+        ) {
+            "Release requer -PnexusApiBaseUrl=https://seu-dominio/api (sem credenciais, query ou fragmento)"
+        }
+    }
+}
