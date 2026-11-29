@@ -156,3 +156,27 @@ A API também fornece `POST /admin/users/:id/expiry` com um corpo
 Somente administradores podem alterar a validade de usuários do tipo `viewer`.
 A API continua verificando data e status de cada conta nas rotas privadas.
 Este mecanismo **não processa pagamentos** nem renova assinaturas automaticamente.
+
+## Redefinição de senha e revogação de sessões
+
+O administrador agora pode usar **Redefinir senha** na tabela de clientes.
+A API fornece `POST /admin/users/:id/password` (perfil admin obrigatório)
+com `{"password":"SENHA_NOVA_DE_12_OU_MAIS_CARACTERES"}`. A senha não é
+armazenada em texto simples: o servidor grava um hash com salt `scrypt`.
+O comando revoga tokens anteriores por `token_version` e encerra
+as sessões de reprodução registradas para a conta. O cliente precisa
+fazer login novamente; senhas anteriores deixam de funcionar.
+
+**Banco já existente:** antes de iniciar esta versão da API, execute
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_token_version.sql`.
+Para o Compose de produção, rode a migração usando um cliente PostgreSQL
+com acesso controlado e faça backup antes. O script inicial `schema.sql`
+**não** reaplica modificações automaticamente em volumes já criados.
+
+Recomendações para comercialização: substitua o uso de `prompt()` no painel
+por formulário protegido que evite expor a senha na tela; implemente
+segurança contra ataques de força bruta distribuídos, autenticação
+multifator para administradores, auditoria de alterações e proteção
+efetiva na origem dos vídeos. O token revogado bloqueia novas chamadas
+à API, mas não cancela imediatamente a reprodução de uma URL pública
+já entregue ao aparelho.
