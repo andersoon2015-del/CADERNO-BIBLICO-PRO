@@ -49,6 +49,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.util.UUID
+import java.security.MessageDigest
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -102,6 +104,29 @@ private fun requestWithMethod(path: String, method: String, token: String): Stri
     } finally { connection.disconnect() }
 }
 
+// A lista de recentes fica no próprio aparelho, isolada por usuário e sem armazenar senha.
+private fun historyKey(username: String): String {
+    val normalized = username.trim().lowercase(Locale.ROOT)
+    val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+    return "recent_" + digest.joinToString("") { "%02x".format(it) }
+}
+
+private fun loadRecentIds(context: android.content.Context, username: String): List<String> {
+    val value = context.getSharedPreferences("nexus_recent", android.content.Context.MODE_PRIVATE)
+        .getString(historyKey(username), "[]") ?: "[]"
+    return runCatching {
+        val array = JSONArray(value)
+        (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.distinct().take(30)
+    }.getOrDefault(emptyList())
+}
+
+private fun saveRecentIds(context: android.content.Context, username: String, ids: List<String>) {
+    val values = JSONArray()
+    ids.distinct().take(30).forEach { values.put(it) }
+    context.getSharedPreferences("nexus_recent", android.content.Context.MODE_PRIVATE)
+        .edit().putString(historyKey(username), values.toString()).apply()
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,7 +146,7 @@ private fun NexusPlayApp() {
     var entries by remember { mutableStateOf<List<Entry>>(emptyList()) }
     var category by remember { mutableStateOf("home") }
     var favoriteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // Histórico restrito à sessão atual, sem misturar contas.
+    // Histórico salvo localmente, separado por usuário autenticado.
     var recentIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var favoriteRefresh by remember { mutableIntStateOf(0) }
     var favoritePending by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -129,6 +154,7 @@ private fun NexusPlayApp() {
     var catalogRefresh by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf<Entry?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    var activeUsername by remember { mutableStateOf("") }
     val deviceId = remember {
         val prefs = context.getSharedPreferences("nexus_device", android.content.Context.MODE_PRIVATE)
         prefs.getString("device_id", null) ?: UUID.randomUUID().toString().also {
@@ -189,7 +215,7 @@ private fun NexusPlayApp() {
     if (token != null && category == "home") {
         CinemaHome(onSelect = { selected ->
             when (selected) {
-                "profile" -> { token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); category = "home"; errorMessage = "" }
+                "profile" -> { token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); activeUsername = ""; category = "home"; errorMessage = "" }
                 "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
                 "history", "search" -> { category = selected; catalogQuery = ""; errorMessage = "" }
                 "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
@@ -210,6 +236,8 @@ private fun NexusPlayApp() {
             onLogin = { isLoggingIn = true },
             onDemo = {
                 demoMode = true
+                recentIds = emptyList()
+                activeUsername = ""
                 token = "__visual_demo_only__"
                 entries = demoEntries
                 category = "home"
@@ -223,7 +251,8 @@ private fun NexusPlayApp() {
                 val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
                 demoMode = false
                 token = JSONObject(data).getString("token")
-                recentIds = emptyList()
+                activeUsername = username
+                recentIds = loadRecentIds(context, username)
                 password = ""
                 errorMessage = ""
             } catch (e: Exception) {
@@ -237,7 +266,7 @@ private fun NexusPlayApp() {
         run {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("NEXUS PLAY", color = accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); category = "home" }) { Text("Sair") }
+                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); activeUsername = ""; category = "home" }) { Text("Sair") }
             }
             Spacer(Modifier.height(18.dp))
             run {
@@ -297,6 +326,9 @@ private fun NexusPlayApp() {
                                 else if (!entry.hasStream) errorMessage = "Este conteúdo não possui link de reprodução"
                                 else {
                                     recentIds = (listOf(entry.id) + recentIds.filterNot { it == entry.id }).take(30)
+                                    if (activeUsername.isNotBlank()) {
+                                        saveRecentIds(context, activeUsername, recentIds)
+                                    }
                                     playing = entry
                                 }
                             }.padding(20.dp)) {
