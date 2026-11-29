@@ -280,6 +280,39 @@ async function handler(req,res){
     if(!updated.rowCount)fail(404,'Cliente não encontrado');
     send(res,200,{ok:true});return;
   }
+  if(pathname==='/admin/renewals'&&method==='GET'){
+    await requireUser(req,true);
+    const result=await pool.query(
+      "SELECT r.id,r.user_id,u.username,r.plan_id,p.name AS plan_name,r.reference,r.duration_days,r.previous_expiry,r.new_expiry,r.recorded_by,r.created_at FROM manual_renewals r JOIN users u ON u.id=r.user_id JOIN plans p ON p.id=r.plan_id ORDER BY r.created_at DESC LIMIT 500");
+    send(res,200,result.rows);return;
+  }
+  const renewMatch=/^\/admin\/users\/([^/]+)\/renew$/.exec(pathname);
+  if(renewMatch&&method==='POST'){
+    const admin=await requireUser(req,true);
+    const id=uuid(renewMatch[1]);
+    const p=await body(req);
+    if(!validString(p.reference,120)||p.reference.trim().length<8)
+      fail(400,'Referência única de renovação inválida');
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      const user=await client.query(
+        "SELECT u.id,u.plan_id,u.expires_at,p.duration_days,p.active AS plan_active FROM users u LEFT JOIN plans p ON p.id=u.plan_id WHERE u.id=$1 AND u.role='viewer' FOR UPDATE OF u",[id]);
+      if(!user.rowCount)fail(404,'Cliente não encontrado');
+      const account=user.rows[0];
+      if(!account.plan_id||!account.plan_active)fail(400,'Atribua um plano ativo antes de renovar');
+      if(account.expires_at===null)fail(400,'Conta sem vencimento: defina uma validade antes de renovar');
+      const renewalId=randomUUID();
+      const updated=await client.query(
+        "UPDATE users SET expires_at=GREATEST(expires_at,NOW()) + (CAST($1 AS INTEGER) * INTERVAL '1 day') WHERE id=$2 RETURNING expires_at",
+        [account.duration_days,id]);
+      await client.query(
+        'INSERT INTO manual_renewals(id,user_id,plan_id,reference,duration_days,previous_expiry,new_expiry,recorded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+        [renewalId,id,account.plan_id,p.reference.trim(),account.duration_days,account.expires_at,updated.rows[0].expires_at,admin.id]);
+      await client.query('COMMIT');
+      send(res,200,{ok:true,id:renewalId,expires_at:updated.rows[0].expires_at});return;
+    }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+  }
   if(pathname==='/admin/users'&&method==='GET'){
     await requireUser(req,true);
     const r=await pool.query('SELECT u.id,u.username,u.role,u.active,u.expires_at,u.created_at,u.plan_id,p.name AS plan_name FROM users u LEFT JOIN plans p ON p.id=u.plan_id ORDER BY u.created_at DESC LIMIT 1000');
