@@ -156,7 +156,15 @@ async function handler(req,res){
     const assignments=[], params=[];
     for(const field of fields){
       params.push(field==='stream_url'?(p[field]||null):field==='title'?p[field].trim():p[field]);
-      assignments.push(field+'=
+      assignments.push(field+'=$'+params.length);
+    }
+    params.push(id);
+    const result=await pool.query('UPDATE content SET '+assignments.join(', ')+' WHERE id=$'+params.length+' RETURNING id',params);
+    if(!result.rowCount)fail(404,'Conteúdo não encontrado');
+    if(p.published===false)await pool.query('DELETE FROM playback_sessions WHERE content_id=$1',[id]);
+    send(res,200,{ok:true,id});return;
+  }
+  if(contentMatch&&method==='DELETE'){
     await requireUser(req,true);const id=uuid(contentMatch[1]);
     await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
   }
