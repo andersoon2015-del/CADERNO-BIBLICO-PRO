@@ -73,10 +73,11 @@ jobs:
           pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl -f "$RUNNER_TEMP/nexus-play-ci.dump"
           pg_restore --list "$RUNNER_TEMP/nexus-play-ci.dump" > /dev/null
           createdb -h 127.0.0.1 -U nexus_test nexus_restore_test
-          pg_restore -h 127.0.0.1 -U nexus_test -d nexus_restore_test \
-            --no-owner --no-acl --exit-on-error "$RUNNER_TEMP/nexus-play-ci.dump"
-          psql -h 127.0.0.1 -U nexus_test -d nexus_restore_test -Atc \
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public'" | grep -Eq '^[1-9][0-9]*
+          pg_restore -h 127.0.0.1 -U nexus_test -d nexus_restore_test --no-owner --no-acl --exit-on-error "$RUNNER_TEMP/nexus-play-ci.dump"
+          psql -h 127.0.0.1 -U nexus_test -d nexus_restore_test -Atc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public'" | grep -v '^0$'
+        env:
+          PGPASSWORD: test_password_ci_only
+      - name: Criar administrador de teste
         working-directory: backend
         run: node bootstrap-admin.mjs
       - name: Iniciar API de teste
