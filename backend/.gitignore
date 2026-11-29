@@ -6,3 +6,7 @@ node_modules/
 *.pem
 *.key
 *.jks
+
+# Cópias de banco nunca devem ir para controle de versão
+backups/
+*.dump
