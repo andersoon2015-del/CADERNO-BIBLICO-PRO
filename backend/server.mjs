@@ -234,7 +234,12 @@ async function handler(req,res){
   }
   fail(404,'Rota não encontrada');
 }
-http.createServer(async(req,res)=>{
+let shuttingDown=false;
+const server=http.createServer(async(req,res)=>{
+  if(shuttingDown){
+    send(res,503,{error:'Servidor em encerramento'});
+    return;
+  }
   try{await handler(req,res);}
   catch(e){
     if(e.code==='23505'){send(res,409,{error:'Nome de usuário já cadastrado'});return;}
@@ -242,4 +247,28 @@ http.createServer(async(req,res)=>{
     if(!e.status)console.error('Erro interno:',e);
     send(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor'});
   }
-}).listen(port,'0.0.0.0',()=>console.log('Nexus Play API escutando na porta '+port));
+});
+server.listen(port,'0.0.0.0',()=>console.log('Nexus Play API escutando na porta '+port));
+
+async function shutdown(signal){
+  if(shuttingDown)return;
+  shuttingDown=true;
+  console.log('Encerrando Nexus Play API por '+signal);
+  const forceExit=setTimeout(()=>{
+    console.error('Tempo de encerramento esgotado');
+    process.exit(1);
+  },10000);
+  forceExit.unref();
+  try{
+    await new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve()));
+    await pool.end();
+    clearTimeout(forceExit);
+    console.log('Nexus Play API encerrada com segurança');
+    process.exitCode=0;
+  }catch(err){
+    console.error('Falha no encerramento:',err);
+    process.exitCode=1;
+  }
+}
+process.on('SIGTERM',()=>{void shutdown('SIGTERM');});
+process.on('SIGINT',()=>{void shutdown('SIGINT');});
