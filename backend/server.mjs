@@ -53,9 +53,10 @@ async function requireUser(req,admin=false){
   const match=/^Bearer (.+)$/.exec(req.headers.authorization||'');
   const token=readToken(match?.[1],secret);
   if(!token)fail(401,'Sessão inválida ou expirada');
-  const r=await pool.query('SELECT id,username,role,active,expires_at FROM users WHERE id=$1',[token.sub]);
+  const r=await pool.query('SELECT id,username,role,active,expires_at,token_version FROM users WHERE id=$1',[token.sub]);
   const u=r.rows[0];
   if(!u||!u.active|| (u.expires_at&&new Date(u.expires_at).getTime()<=Date.now()))fail(403,'Conta inativa ou expirada');
+  if(!Number.isSafeInteger(token.ver)||token.ver!==u.token_version)fail(401,'Sessão revogada. Entre novamente');
   if(admin&&u.role!=='admin')fail(403,'Apenas administradores');
   return u;
 }
@@ -238,6 +239,26 @@ async function handler(req,res){
     if(!result.rowCount)fail(404,'Cliente não encontrado');
     if(p.expires_at!==null&&Date.parse(p.expires_at)<=Date.now())
       await pool.query('DELETE FROM playback_sessions WHERE user_id=$1',[id]);
+    send(res,200,{ok:true});return;
+  }
+  const resetMatch=/^\/admin\/users\/([^/]+)\/password$/.exec(pathname);
+  if(resetMatch&&method==='POST'){
+    await requireUser(req,true);
+    const id=uuid(resetMatch[1]);
+    const p=await body(req);
+    if(typeof p.password!=='string'||p.password.length>256)fail(400,'Senha inválida');
+    if(p.password.length<12)fail(400,'A nova senha deve ter pelo menos 12 caracteres');
+    const passwordHash=hashPassword(p.password);
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      const updated=await client.query(
+        "UPDATE users SET password_hash=$1,token_version=token_version+1 WHERE id=$2 AND role='viewer' RETURNING id",
+        [passwordHash,id]);
+      if(!updated.rowCount)fail(404,'Cliente não encontrado');
+      await client.query('DELETE FROM playback_sessions WHERE user_id=$1',[id]);
+      await client.query('COMMIT');
+    }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
     send(res,200,{ok:true});return;
   }
   const userMatch=/^\/admin\/users\/([^/]+)\/status$/.exec(pathname);
