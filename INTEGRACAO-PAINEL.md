@@ -114,3 +114,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - Cada renovação registra o administrador, cliente, prazo e novo vencimento na tabela `subscription_events` (`009_subscription_events.sql`).
 - `GET /admin/subscriptions/audit` expõe os últimos 200 registros **apenas para administradores**.
 - A renovação é manual, não gera cobrança bancária e não significa que um pagamento foi recebido. A alteração genérica de vencimento via PATCH ainda é uma operação diferente da renovação auditada.
+
+## Alertas de vencimento no painel
+- A aba **Resumo** mostra clientes ativos já vencidos e aqueles cujo vencimento ocorrerá nos próximos **sete dias**.
+- A API `GET /admin/subscriptions/attention` retorna contagens e os primeiros 100 clientes ordenados por data de vencimento. Acesso restrito a administradores.
+- O alerta é apenas visual no painel; **não envia mensagens automáticas** nem renova assinaturas sem ação do administrador.
+- Contas bloqueadas e contas sem vencimento não aparecem nessa lista. O relatório de resumo usa contagem completa, mesmo quando a lista é limitada a 100 itens.

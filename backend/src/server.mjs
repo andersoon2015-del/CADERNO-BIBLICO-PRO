@@ -89,6 +89,17 @@ app.get('/admin/dashboard',auth,allowed,admin,wrap(async(_req,res)=>{
  ]);
  res.json({clients:a.rows[0],contents:b.rows[0]});
 }));
+app.get('/admin/subscriptions/attention',auth,allowed,admin,wrap(async(_req,res)=>{
+ const [totals,list]=await Promise.all([
+  db.query(
+   "SELECT count(*) FILTER(WHERE expires_at<=now())::int AS expired_count, count(*) FILTER(WHERE expires_at>now() AND expires_at<=now()+interval '7 days')::int AS expiring_soon_count FROM app_users WHERE role='client' AND status='active' AND expires_at IS NOT NULL"
+  ),
+  db.query(
+   "SELECT id,username,expires_at,CASE WHEN expires_at<=now() THEN 'expired' ELSE 'soon' END AS urgency FROM app_users WHERE role='client' AND status='active' AND expires_at IS NOT NULL AND expires_at<=now()+interval '7 days' ORDER BY expires_at ASC LIMIT 100"
+  )
+ ]);
+ res.json({summary:totals.rows[0],clients:list.rows,limit:100,window_days:7});
+}));
 app.get('/admin/clients',auth,allowed,admin,wrap(async(_req,res)=>{
  const {rows}=await db.query("SELECT id,username,status,expires_at,created_at FROM app_users WHERE role='client' ORDER BY created_at DESC LIMIT 500");res.json(rows);
 }));

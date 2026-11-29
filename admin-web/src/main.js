@@ -5,7 +5,25 @@ async function request(path,opts={}){const r=await fetch(API+path,{...opts,heade
 function screen(on){$('app').classList.toggle('hidden',!on);$('login').classList.toggle('hidden',on);$('logout').classList.toggle('hidden',!on)}
 function td(row,text){const cell=document.createElement('td');cell.textContent=text??'—';row.append(cell);return cell;}
 function switchView(id){['dashboard','clients','contents','imports','epg','finance','security'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
-async function load(id){if(id==='dashboard'){const d=await request('/admin/dashboard');$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)})}
+async function load(id){if(id==='dashboard'){const [d,attention]=await Promise.all([request('/admin/dashboard'),request('/admin/subscriptions/attention')]);$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)});
+ const attentionStats=$('subscriptionAttentionStats');
+ attentionStats.textContent='Vencidos: '+attention.summary.expired_count+
+  ' · Vencem nos próximos 7 dias: '+attention.summary.expiring_soon_count;
+ const area=$('subscriptionAttentionRows');area.replaceChildren();
+ if(!attention.clients.length){
+  const p=document.createElement('p');p.textContent='Nenhum cliente ativo vencido ou próximo do vencimento.';area.append(p);
+ }
+ for(const item of attention.clients){
+  const row=document.createElement('p');
+  row.textContent=item.username+' · '+
+   (item.urgency==='expired'?'Vencido':'Vence em breve')+
+   ' · '+new Date(item.expires_at).toLocaleString('pt-BR');
+  area.append(row);
+ }
+ if(attention.clients.length===attention.limit){
+  const note=document.createElement('p');note.textContent='Mostrando os primeiros 100 registros. Consulte Clientes para a lista completa.';area.append(note);
+ }
+}
 if(id==='clients'){await loadSubscriptionAudit();const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
 const sessions=document.createElement('button');
 sessions.className='secondary';sessions.textContent='Ver telas';
