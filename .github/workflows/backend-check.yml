@@ -11,16 +11,65 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  integration:
+    name: Testar API com PostgreSQL
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus_test
+          POSTGRES_PASSWORD: test_password_ci_only
+          POSTGRES_DB: nexus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus_test -d nexus_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://nexus_test:test_password_ci_only@127.0.0.1:5432/nexus_test
+      NEXUS_JWT_SECRET: integration-test-secret-longer-than-32-bytes-only
+      NEXUS_ADMIN_USERNAME: admin_ci
+      NEXUS_ADMIN_PASSWORD: TesteAdminSenhaSegura!2026
+      PORT: '4000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verificar sintaxe do servidor, autenticação e painel
+      - name: Verificar sintaxe
         run: |
           node --check backend/server.mjs
           node --check backend/auth.mjs
           node --check backend/bootstrap-admin.mjs
           node --check backend/admin.js
+          node --check backend/integration.test.mjs
+      - name: Instalar dependências
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Criar estrutura PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/schema.sql
+      - name: Criar administrador de teste
+        working-directory: backend
+        run: node bootstrap-admin.mjs
+      - name: Iniciar API de teste
+        working-directory: backend
+        run: |
+          node server.mjs > ../backend-test.log 2>&1 &
+          echo $! > ../backend-test.pid
+      - name: Aguardar API
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4000/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat backend-test.log
+          exit 1
+      - name: Executar testes integrados
+        working-directory: backend
+        run: node --test integration.test.mjs
+      - name: Mostrar logs se falhar
+        if: failure()
+        run: cat backend-test.log || true
