@@ -36,6 +36,10 @@ td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap
 </div><button>Criar plano</button></form>
 <div style="overflow-x:auto"><table><thead><tr><th>Plano</th><th>Preço</th><th>Duração</th><th>Status</th><th>Ação</th></tr></thead><tbody id="plans"></tbody></table></div>
 </section>
+<section><h2>Histórico de renovações manuais</h2>
+<p class="small">Somente ações confirmadas por um administrador. Nenhum pagamento é criado nesta operação.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Dias</th><th>Validade anterior</th><th>Nova validade</th><th>Referência</th></tr></thead><tbody id="renewals"></tbody></table></div>
+</section>
 <section><h2>Pagamentos manuais</h2>
 <p class="small">Registros administrativos: não há cobrança automática, integração com bancos ou renovação de acesso após pagamento.</p>
 <form id="paymentForm">
