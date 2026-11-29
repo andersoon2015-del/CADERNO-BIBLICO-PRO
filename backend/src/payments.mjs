@@ -23,28 +23,50 @@ export function createPaymentsRouter({db,auth,allowed,admin,wrap}){
    );
    res.json(rows[0]);
  }));
+ router.get('/admin/payments/audit',auth,allowed,admin,wrap(async(_req,res)=>{
+   const {rows}=await db.query(
+     "SELECT e.id,e.payment_id,e.action,e.occurred_at,u.username AS actor,p.amount_cents,c.username AS client_name FROM payment_events e JOIN app_users u ON u.id=e.actor_id JOIN payments p ON p.id=e.payment_id JOIN app_users c ON c.id=p.client_id ORDER BY e.occurred_at DESC,e.id DESC LIMIT 200"
+   );
+   res.json(rows);
+ }));
  router.post('/admin/payments',auth,allowed,admin,wrap(async(req,res)=>{
    const parsed=creation.safeParse(req.body);
    if(!parsed.success || !Number.isFinite(Date.parse(parsed.data.due_date+'T00:00:00Z')))
      return res.status(400).json({error:'Dados da cobrança inválidos'});
    const x=parsed.data;
-   const {rows}=await db.query(
-     "INSERT INTO payments(client_id,amount_cents,due_date,note) SELECT id,$2,$3,$4 FROM app_users WHERE id=$1 AND role='client' RETURNING id,client_id,amount_cents,due_date,status,note",
-     [x.client_id,x.amount_cents,x.due_date,x.note]
-   );
-   if(!rows.length)return res.status(404).json({error:'Cliente não encontrado'});
-   res.status(201).json(rows[0]);
+   const conn=await db.connect();
+   try {
+     await conn.query('BEGIN');
+     const {rows}=await conn.query(
+       "INSERT INTO payments(client_id,amount_cents,due_date,note) SELECT id,$2,$3,$4 FROM app_users WHERE id=$1 AND role='client' RETURNING id,client_id,amount_cents,due_date,status,note",
+       [x.client_id,x.amount_cents,x.due_date,x.note]
+     );
+     if(!rows.length){await conn.query('ROLLBACK');return res.status(404).json({error:'Cliente não encontrado'});}
+     await conn.query('INSERT INTO payment_events(payment_id,actor_id,action) VALUES($1,$2,$3)',
+       [rows[0].id,req.user.sub,'created']);
+     await conn.query('COMMIT');
+     res.status(201).json(rows[0]);
+   }catch(err){await conn.query('ROLLBACK').catch(()=>{});throw err;}
+   finally{conn.release();}
  }));
  router.patch('/admin/payments/:id',auth,allowed,admin,wrap(async(req,res)=>{
    const id=uuid.safeParse(req.params.id);
    const body=z.object({status:z.enum(['paid','cancelled'])}).strict().safeParse(req.body);
    if(!id.success||!body.success)return res.status(400).json({error:'Dados inválidos'});
-   const {rows}=await db.query(
-     "UPDATE payments SET status=$2,paid_at=CASE WHEN $2='paid' THEN now() ELSE NULL END,updated_at=now() WHERE id=$1 AND status='pending' RETURNING id,status,paid_at",
-     [id.data,body.data.status]
-   );
-   if(!rows.length)return res.status(409).json({error:'Cobrança inexistente ou já finalizada'});
-   res.json(rows[0]);
+   const conn=await db.connect();
+   try{
+     await conn.query('BEGIN');
+     const {rows}=await conn.query(
+       "UPDATE payments SET status=$2,paid_at=CASE WHEN $2='paid' THEN now() ELSE NULL END,updated_at=now() WHERE id=$1 AND status='pending' RETURNING id,status,paid_at",
+       [id.data,body.data.status]
+     );
+     if(!rows.length){await conn.query('ROLLBACK');return res.status(409).json({error:'Cobrança inexistente ou já finalizada'});}
+     await conn.query('INSERT INTO payment_events(payment_id,actor_id,action) VALUES($1,$2,$3)',
+       [rows[0].id,req.user.sub,body.data.status]);
+     await conn.query('COMMIT');
+     res.json(rows[0]);
+   }catch(err){await conn.query('ROLLBACK').catch(()=>{});throw err;}
+   finally{conn.release();}
  }));
  return router;
 }

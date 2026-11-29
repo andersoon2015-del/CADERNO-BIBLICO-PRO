@@ -201,10 +201,11 @@ function money(cents){
   .format(Number(cents)/100);
 }
 async function loadPayments(){
- const [summary,bills,clients]=await Promise.all([
+ const [summary,bills,clients,audit]=await Promise.all([
   request('/admin/payments/summary'),
   request('/admin/payments'),
-  request('/admin/clients')
+  request('/admin/clients'),
+  request('/admin/payments/audit')
  ]);
  const stats=$('paymentStats');stats.replaceChildren();
  const labels=[
@@ -248,6 +249,16 @@ async function loadPayments(){
    row.append(pay,cancel);
   }
   area.append(row);
+ }
+ const history=$('paymentAudit');history.replaceChildren();
+ if(!audit.length){const p=document.createElement('p');p.textContent='Nenhuma alteração registrada';history.append(p);}
+ const actions={created:'Cobrança criada',paid:'Pagamento confirmado',cancelled:'Cobrança cancelada'};
+ for(const event of audit){
+  const line=document.createElement('p');
+  line.textContent=new Date(event.occurred_at).toLocaleString('pt-BR')+
+   ' · '+event.actor+' · '+(actions[event.action]||event.action)+
+   ' · '+event.client_name+' · '+money(event.amount_cents);
+  history.append(line);
  }
 }
 $('paymentForm').onsubmit=async e=>{

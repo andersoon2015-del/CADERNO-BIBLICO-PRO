@@ -89,3 +89,9 @@ Esta etapa **não publica nada na internet** e não configura cobrança. O backe
 
 ## Conexão PostgreSQL sem URL no ambiente Docker
 O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` e `PGPORT` diretamente à API. Isso evita falhas quando a senha local contém caracteres como `@`, `:` ou `/`. A variável `DATABASE_URL` continua disponível e tem prioridade quando configurada em uma hospedagem gerenciada.
+
+## Histórico de auditoria financeira
+- A migração `007_payment_audit.sql` cria `payment_events` para registrar criação, confirmação e cancelamento de cobranças, com o administrador e data/hora.
+- O registro da operação e do histórico usa **uma única transação PostgreSQL**, evitando cobrança atualizada sem rastreio caso haja erro.
+- A aba Financeiro apresenta as últimas 200 ações. O histórico é interno e acessível apenas a administradores.
+- A tabela não registra transações bancárias reais e não substitui conciliação financeira ou auditoria externa.

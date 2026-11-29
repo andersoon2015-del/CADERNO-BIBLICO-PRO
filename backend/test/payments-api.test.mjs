@@ -42,4 +42,12 @@ test('cobrança manual: cadastro, pagamento único, sem renovação automática'
  const info=await send('/auth/me',clientLogin.body.token);
  assert.equal(info.status,200);
  assert.equal(info.body.expires_at,client.body.expires_at);
+ const audit=await send('/admin/payments/audit',token);
+ assert.equal(audit.status,200);
+ const events=audit.body.filter(x=>x.payment_id===bill.body.id);
+ assert.deepEqual(events.map(x=>x.action).sort(),['created','paid']);
+ assert.ok(events.every(x=>x.actor===process.env.ADMIN_USERNAME));
+ const unauthorizedAudit=await send('/admin/payments/audit',clientLogin.body.token);
+ assert.equal(unauthorizedAudit.status,403);
+
 });
