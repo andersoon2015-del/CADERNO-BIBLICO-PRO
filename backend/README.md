@@ -230,3 +230,29 @@ regras de renovação, histórico de transações e conciliação de webhooks.
 Em banco existente, faça backup e execute **antes** de publicar a API:
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_plans.sql`.
 O arquivo também é seguro para ser reaplicado.
+
+## Histórico de pagamentos manuais
+
+O painel permite registrar um pagamento para um cliente com valor em reais,
+forma de pagamento, status **Pendente/Pago**, referência única e observação.
+O registro guarda o administrador que o lançou e uma cópia do plano atribuído
+ao cliente naquele momento, quando houver.
+
+- `GET /admin/payments`: últimos 500 lançamentos (admin).
+- `POST /admin/payments`: recebe `user_id`, `amount_cents`, `method`
+  (`pix`, `cash`, `transfer`, `card` ou `other`), `status`
+  (`pending` ou `paid`), `reference` única e `note` opcional.
+- `POST /admin/payments/:id/confirm`: muda de pendente para pago apenas uma vez.
+- A referência única reduz lançamentos acidentais duplicados; use um
+  identificador diferente para pagamentos realmente distintos.
+- O sistema **não movimenta dinheiro, não confirma recebimento no banco,
+  não envia cobrança, não trata estornos e não renova assinaturas**
+  automaticamente. Um pagamento marcado como pago é uma declaração
+  manual do administrador, não comprovante de liquidação financeira.
+- **Banco já existente:** faça backup e execute
+  `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_manual_payments.sql`
+  antes de atualizar a API. A migração é idempotente.
+
+Para integrar um provedor de pagamentos futuramente, será preciso verificar a
+autenticidade de webhooks, reconciliar operações pelo identificador do provedor,
+registrar reembolsos e aplicar regras de renovação numa transação idempotente.
