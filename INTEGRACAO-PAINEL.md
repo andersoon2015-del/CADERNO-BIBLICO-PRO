@@ -188,3 +188,8 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A aba **Financeiro** também mostra uma tabela de seis meses consecutivos, encerrando no mês selecionado, com valores e quantidades **pagos, pendentes e atrasados** agrupados pelo mês de vencimento.
 - Endpoint administrativo `GET /admin/payments/trend?month=AAAA-MM`, com soma feita no PostgreSQL, meses vazios preenchidos com zero e retorno de seis registros em ordem cronológica.
 - **Atrasados são parte dos pendentes**. A visão não representa o mês em que o dinheiro entrou no caixa, nem comprova pagamentos bancários.
+
+## Teste completo por trás do proxy de homologação
+- O CI sobe **PostgreSQL + API + Nginx/painel** no Docker Compose de homologação e executa `backend/test/staging-journey.test.mjs` por `http://127.0.0.1:8080/api`.
+- O teste cria cliente e mídia fictícios, faz login como cliente, consulta catálogo, inicia reprodução simulada, envia heartbeat, desconecta todas as telas e confirma o bloqueio do cliente.
+- O teste não acessa nem transmite conteúdo audiovisual externo. Passar no CI **não comprova a reprodução de vídeos reais em TV Box**; isso exigirá instalação e verificação em aparelho físico com transmissão licenciada.

@@ -108,6 +108,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:8080/ | grep -q "Nexus Play"
           curl --fail --silent http://127.0.0.1:8080/api/health/ready | grep -q '"ready":true'
           NEXUS_STAGING_BASE_URL=http://127.0.0.1:8080 node --test backend/test/staging-proxy.test.mjs
+          NEXUS_TEST_BASE_URL=http://127.0.0.1:8080/api node --test backend/test/staging-journey.test.mjs
           NEXUS_TEST_BASE_URL=http://127.0.0.1:8080/api node --test backend/test/admin-password-api.test.mjs
       - name: Limpar ambiente de integração
         if: always()
