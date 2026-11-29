@@ -353,7 +353,7 @@ const server=http.createServer(async(req,res)=>{
   }
   try{await handler(req,res);}
   catch(e){
-    if(e.code==='23505'){send(res,409,{error:'Nome de usuário já cadastrado'});return;}
+    if(e.code==='23505'){send(res,409,{error:e.constraint==='payments_reference_key'?'Referência de pagamento já utilizada':'Registro já cadastrado'});return;}
     if(e.code==='23503'){send(res,404,{error:'Registro relacionado não encontrado'});return;}
     if(!e.status)console.error('Erro interno:',e);
     send(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor'});
