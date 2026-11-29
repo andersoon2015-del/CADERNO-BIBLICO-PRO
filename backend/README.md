@@ -180,3 +180,30 @@ multifator para administradores, auditoria de alterações e proteção
 efetiva na origem dos vídeos. O token revogado bloqueia novas chamadas
 à API, mas não cancela imediatamente a reprodução de uma URL pública
 já entregue ao aparelho.
+
+## Backups e testes de recuperação
+
+O script `backend/backup-db.sh` faz um backup **manual** do PostgreSQL
+utilizado por `compose.prod.yaml`, no formato customizado do `pg_dump`.
+Execute-o no servidor a partir do diretório do projeto:
+`bash backup-db.sh`.
+
+- Por padrão ele lê `.env.production` e grava em `backups/`, que está
+  ignorado pelo Git. É possível usar `NEXUS_ENV_FILE` e
+  `NEXUS_BACKUP_DIR` para escolher outros caminhos.
+- Os arquivos são criados com permissões restritas (somente o proprietário).
+  Não os coloque em pastas públicas, GitHub ou serviços sem criptografia.
+- O script **não agenda nem apaga backups**. Para produção configure uma
+  agenda externa, retenção, cópia criptografada fora do servidor e alertas.
+- Antes de cada atualização do banco, crie backup e teste a restauração.
+
+**Teste de restauração sem afetar o banco real:** crie um PostgreSQL
+**separado e vazio**, com um banco temporário, e utilize
+`pg_restore --no-owner --no-acl --exit-on-error --dbname=SEU_BANCO_TEMPORARIO ARQUIVO.dump`.
+Nunca execute `pg_restore` em cima do banco de produção sem procedimento
+de recuperação validado. Verifique também os dados e a integridade depois
+da restauração.
+
+O CI verifica a sintaxe do script e testa uma operação de `pg_dump` e
+`pg_restore` entre dois bancos temporários. Isso não substitui testes
+periódicos dos backups reais de produção.
