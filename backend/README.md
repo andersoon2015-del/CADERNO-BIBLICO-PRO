@@ -278,3 +278,38 @@ definida. O administrador confirma expressamente a extensão antes de aplicá-la
 Para bancos existentes, depois de criar um backup execute
 `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_manual_renewals.sql`
 antes de iniciar a nova versão. A migração pode ser reaplicada.
+
+## Abrir o painel verdadeiro no Windows (sem hospedagem pública)
+
+O painel é servido pela API em **http://localhost:4000/admin**.
+`localhost` é o próprio computador em que a API está rodando; o link
+**não funciona em outros dispositivos nem dentro do GitHub**.
+
+Para abrir rapidamente no Windows:
+1. Instale o **Docker Desktop** e deixe-o aberto e iniciado.
+2. Baixe ou clone o repositório e entre na pasta `backend` no PowerShell.
+3. Execute `powershell -ExecutionPolicy Bypass -File .\\start-local.ps1`.
+4. O script gera segredos locais se ainda não existir `.env`, inicia
+   PostgreSQL e a API, aplica as migrações de banco e pede que você
+   escolha usuário e senha do administrador.
+5. Abra **http://localhost:4000/admin** no navegador do **mesmo PC**.
+   Entre com o usuário/senha que você acabou de escolher.
+
+A senha administrativa deve ter no mínimo 12 caracteres e não é
+publicada no GitHub. Nunca compartilhe suas senhas reais, o arquivo
+`.env` ou o banco. Reexecutar o script redefine a senha da conta
+administrativa escolhida, revogando tokens antigos dessa conta.
+O script não implanta um servidor público, não configura HTTPS local
+e não substitui proteção, backups e gestão de produção.
+
+## Melhorias de produtividade do painel
+
+O painel contém navegação por seções, indicadores de clientes, contas
+vencidas e com vencimento em sete dias, registros manuais de pagamentos
+pendentes e confirmados, filtros de cliente e pagamento e exportações CSV.
+**Os totais de pagamentos e suas exportações se referem aos últimos
+500 registros recuperados**, não são um balanço financeiro completo.
+Os filtros e os CSVs funcionam no navegador do administrador,
+sem enviar dados a provedores de analytics ou planilhas externos.
+Proteja também os arquivos CSV exportados porque contêm informações
+de clientes. Não existe faturamento/renovação automática.
