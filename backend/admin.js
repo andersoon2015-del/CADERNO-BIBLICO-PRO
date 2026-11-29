@@ -66,11 +66,31 @@ async function refresh(){
     cell(tr,u.username);cell(tr,u.role);cell(tr,u.active?'Ativo':'Inativo');
     cell(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');
     const td=document.createElement('td');
-    if(u.role!=='admin')td.append(btn(u.active?'Desativar':'Ativar',async()=>{
-      try{await api('/admin/users/'+encodeURIComponent(u.id)+'/status',
-        {method:'POST',body:JSON.stringify({active:!u.active})});await refresh();notice('Status atualizado');}
-      catch(e){notice(e.message,true);}
-    }));
+    if(u.role!=='admin'){
+      td.append(btn(u.active?'Desativar':'Ativar',async()=>{
+        try{await api('/admin/users/'+encodeURIComponent(u.id)+'/status',
+          {method:'POST',body:JSON.stringify({active:!u.active})});await refresh();notice('Status atualizado');}
+        catch(e){notice(e.message,true);}
+      }));
+      td.append(btn('Alterar validade',async()=>{
+        const current=u.expires_at?new Date(u.expires_at).toISOString().slice(0,10):'';
+        const input=prompt('Validade (AAAA-MM-DD). Deixe vazio para retirar o vencimento:',current);
+        if(input===null)return;
+        if(input.trim()!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(input.trim())){
+          notice('Informe a data no formato AAAA-MM-DD',true);return;
+        }
+        const date=input.trim()?new Date(input.trim()+'T23:59:59.999Z'):null;
+        if(date&&(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==input.trim())){
+          notice('Data inválida',true);return;
+        }
+        try{
+          await api('/admin/users/'+encodeURIComponent(u.id)+'/expiry',{
+            method:'POST',body:JSON.stringify({expires_at:date?date.toISOString():null})
+          });
+          await refresh();notice('Validade atualizada');
+        }catch(e){notice(e.message,true);}
+      }));
+    }
     tr.append(td);el('users').append(tr);
   }
 }
