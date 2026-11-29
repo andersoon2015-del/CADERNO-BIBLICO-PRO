@@ -74,6 +74,18 @@ async function refresh(){
           {method:'POST',body:JSON.stringify({active:!u.active})});await refresh();notice('Status atualizado');}
         catch(e){notice(e.message,true);}
       }));
+      td.append(btn('Redefinir senha',async()=>{
+        const password=prompt('Nova senha do cliente (mínimo de 12 caracteres):');
+        if(password===null)return;
+        if(password.length<12||password.length>256){notice('Senha deve ter entre 12 e 256 caracteres',true);return;}
+        if(!confirm('Confirmar redefinição? As sessões anteriores serão encerradas.'))return;
+        try{
+          await api('/admin/users/'+encodeURIComponent(u.id)+'/password',{
+            method:'POST',body:JSON.stringify({password})
+          });
+          notice('Senha redefinida. O cliente deverá entrar novamente.');
+        }catch(e){notice(e.message,true);}
+      }));
       td.append(btn('Alterar validade',async()=>{
         const current=u.expires_at?new Date(u.expires_at).toISOString().slice(0,10):'';
         const input=prompt('Validade (AAAA-MM-DD). Deixe vazio para retirar o vencimento:',current);
