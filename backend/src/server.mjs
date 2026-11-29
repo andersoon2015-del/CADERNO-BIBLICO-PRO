@@ -119,7 +119,7 @@ app.get('/admin/clients/search',auth,allowed,admin,wrap(async(req,res)=>{
 
  const [count,items]=await Promise.all([
   db.query('SELECT count(*)::int AS total FROM app_users '+clientWhere,[q,filter]),
-  db.query('SELECT id,username,status,expires_at,created_at FROM app_users '+where+' ORDER BY created_at DESC,id DESC LIMIT $3 OFFSET $4',[q,filter,limit,offset])
+  db.query('SELECT id,username,status,expires_at,created_at FROM app_users '+clientWhere+' ORDER BY created_at DESC,id DESC LIMIT $3 OFFSET $4',[q,filter,limit,offset])
  ]);
  res.json({items:items.rows,total:count.rows[0].total,limit,offset});
 }));
