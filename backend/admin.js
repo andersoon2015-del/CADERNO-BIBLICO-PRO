@@ -63,8 +63,10 @@ async function refresh(){
   el('users').replaceChildren();
   for(const u of users){
     const tr=document.createElement('tr');
-    cell(tr,u.username);cell(tr,u.role);cell(tr,u.active?'Ativo':'Inativo');
-    cell(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');
+    const expired=Boolean(u.expires_at&&new Date(u.expires_at).getTime()<=Date.now());
+    cell(tr,u.username);cell(tr,u.role);
+    cell(tr,!u.active?'Inativo':expired?'Vencido':'Ativo');
+    cell(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR',{timeZone:'UTC'}):'Sem vencimento');
     const td=document.createElement('td');
     if(u.role!=='admin'){
       td.append(btn(u.active?'Desativar':'Ativar',async()=>{
