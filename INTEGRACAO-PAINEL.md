@@ -95,3 +95,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - O registro da operação e do histórico usa **uma única transação PostgreSQL**, evitando cobrança atualizada sem rastreio caso haja erro.
 - A aba Financeiro apresenta as últimas 200 ações. O histórico é interno e acessível apenas a administradores.
 - A tabela não registra transações bancárias reais e não substitui conciliação financeira ou auditoria externa.
+
+## Troca segura de senha de clientes
+- Na aba **Clientes**, o administrador pode selecionar **Trocar senha** e definir uma senha temporária de 12 a 200 caracteres.
+- Migração `008_session_revocation.sql`: adiciona `token_version`. Cada alteração de senha aumenta a versão, invalidando JWTs anteriores desse cliente na próxima requisição.
+- O painel não mostra nem armazena a senha em texto depois do envio; o backend guarda hash bcrypt.
+- Clientes precisam entrar novamente após uma troca de senha. Este fluxo ainda não inclui recuperação automática por email, segundo fator, nem auditoria específica de redefinição.

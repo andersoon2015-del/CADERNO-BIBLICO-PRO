@@ -7,7 +7,15 @@
 <div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button><button data-view="imports">Importações</button><button data-view="epg">Guia EPG</button><button data-view="finance">Financeiro</button></nav><div>
 <p id="notice" role="status"></p>
 <section id="dashboard"><h2>Resumo</h2><div class="stats" id="stats"></div><button class="secondary" id="refresh">Atualizar dados</button></section>
-<section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div></section>
+<section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div>
+<form id="resetClientPasswordForm" class="hidden" autocomplete="off">
+<h3>Redefinir senha do cliente</h3><p id="resetClientLabel"></p>
+<input type="hidden" id="resetClientId">
+<label>Nova senha temporária<input id="resetClientPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<p>Ao salvar, os acessos anteriores do cliente serão invalidados. Envie a nova senha por um canal seguro.</p>
+<button type="submit">Alterar senha</button>
+<button type="button" id="cancelResetClientPassword" class="secondary">Cancelar</button>
+</form></section>
 <section id="contents" class="hidden"><h2>Conteúdos</h2><form id="contentForm"><input name="title" placeholder="Nome do conteúdo" required><select name="kind"><option value="live">TV ao vivo</option><option value="movie">Filme</option><option value="series">Série</option><option value="anime">Anime</option></select><input name="synopsis" placeholder="Sinopse (opcional)"><input name="stream_url" placeholder="URL de mídia autorizada (opcional)"><label><input type="checkbox" name="published" style="width:auto"> Publicar agora</label><p><button>Cadastrar conteúdo</button></p></form><h3>Catálogo</h3><p>Use Editar para alterar os dados nesta página, sem abrir janelas extras. Ocultar retira o item do catálogo dos clientes, mas preserva seu cadastro.</p><div id="contentRows"></div>
 <form id="editContentForm" class="hidden">
 <h3>Editar conteúdo</h3>

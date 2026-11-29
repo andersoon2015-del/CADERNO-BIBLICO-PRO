@@ -19,7 +19,17 @@ const db=createDbPool();
 const app=express(); app.use(helmet()); app.use(express.json({limit:'1.5mb'}));
 app.use(cors({origin:ADMIN_ORIGIN.split(',').map(x=>x.trim())}));
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
-const auth=(req,res,next)=>{try{const raw=req.headers.authorization?.replace(/^Bearer /i,'');if(!raw) return res.status(401).json({error:'Acesso não autorizado'});req.user=jwt.verify(raw,JWT_SECRET,{algorithms:['HS256']});next();}catch{return res.status(401).json({error:'Sessão inválida'});}};
+const auth=wrap(async(req,res,next)=>{
+ const raw=req.headers.authorization?.replace(/^Bearer /i,'');
+ if(!raw)return res.status(401).json({error:'Acesso não autorizado'});
+ let claims;
+ try{claims=jwt.verify(raw,JWT_SECRET,{algorithms:['HS256']});}
+ catch{return res.status(401).json({error:'Sessão inválida'});}
+ const {rows}=await db.query('SELECT token_version FROM app_users WHERE id=$1',[claims.sub]);
+ if(!rows[0]||!Number.isSafeInteger(claims.ver)||claims.ver!==rows[0].token_version)
+   return res.status(401).json({error:'Sessão revogada'});
+ req.user=claims;next();
+});
 const admin=(req,res,next)=>req.user.role==='admin'?next():res.status(403).json({error:'Sem permissão'});
 const loginSchema=z.object({username:z.string().min(1).max(120),password:z.string().min(1)});
 const clientSchema=z.object({username:z.string().min(3).max(80),password:z.string().min(8),expires_at:z.string().datetime({offset:true}).nullable().optional()});
@@ -36,10 +46,10 @@ app.get('/health/ready',wrap(async(_req,res)=>{
 }));
 app.post('/auth/login',limiter,wrap(async(req,res)=>{
  const input=loginSchema.safeParse(req.body);if(!input.success)return res.status(400).json({error:'Dados inválidos'});
- const {rows}=await db.query('SELECT id,username,password_hash,role,status,expires_at FROM app_users WHERE username=$1',[input.data.username]);
+ const {rows}=await db.query('SELECT id,username,password_hash,role,status,expires_at,token_version FROM app_users WHERE username=$1',[input.data.username]);
  const user=rows[0];if(!user||!await bcrypt.compare(input.data.password,user.password_hash))return res.status(401).json({error:'Credenciais inválidas'});
  if(user.status!=='active'||user.role==='client'&&(!user.expires_at||new Date(user.expires_at)<=new Date()))return res.status(403).json({error:'Acesso bloqueado ou vencido'});
- const token=jwt.sign({sub:user.id,role:user.role},JWT_SECRET,{algorithm:'HS256',expiresIn:'12h'});
+ const token=jwt.sign({sub:user.id,role:user.role,ver:user.token_version},JWT_SECRET,{algorithm:'HS256',expiresIn:'12h'});
  res.json({token,role:user.role,expires_at:user.expires_at});
 }));
 app.get('/auth/me',auth,wrap(async(req,res)=>{
@@ -76,6 +86,19 @@ app.patch('/admin/clients/:id',auth,allowed,admin,wrap(async(req,res)=>{
  if(!x.success||Object.keys(x.data).length===0)return res.status(400).json({error:'Dados inválidos'});
  const {rows}=await db.query("UPDATE app_users SET status=COALESCE($2,status),expires_at=CASE WHEN $3 THEN $4::timestamptz ELSE expires_at END WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",[req.params.id,x.data.status??null,Object.hasOwn(x.data,'expires_at'),x.data.expires_at??null]);
  if(!rows[0])return res.status(404).json({error:'Cliente não encontrado'});res.json(rows[0]);
+}));
+const passwordResetSchema=z.object({password:z.string().min(12).max(200)}).strict();
+app.post('/admin/clients/:id/reset-password',auth,allowed,admin,wrap(async(req,res)=>{
+ const id=z.string().uuid().safeParse(req.params.id);
+ const body=passwordResetSchema.safeParse(req.body);
+ if(!id.success||!body.success)return res.status(400).json({error:'Informe um cliente e senha de 12 a 200 caracteres'});
+ const passwordHash=await bcrypt.hash(body.data.password,12);
+ const result=await db.query(
+  "UPDATE app_users SET password_hash=$2,token_version=token_version+1 WHERE id=$1 AND role='client' RETURNING id,username",
+  [id.data,passwordHash]
+ );
+ if(!result.rowCount)return res.status(404).json({error:'Cliente não encontrado'});
+ res.json({ok:true,id:result.rows[0].id});
 }));
 app.get('/admin/contents',auth,allowed,admin,wrap(async(_req,res)=>{const {rows}=await db.query('SELECT id,title,kind,synopsis,published,created_at FROM contents ORDER BY created_at DESC LIMIT 500');res.json(rows);}));
 app.post('/admin/contents',auth,allowed,admin,wrap(async(req,res)=>{

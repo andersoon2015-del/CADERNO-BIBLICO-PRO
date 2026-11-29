@@ -27,7 +27,18 @@ renew.onclick=async()=>{
     await load('clients');
   }catch(e){notify(e.message);}
 };
-cell.append(renew);tr.append(cell);$('clientRows').append(tr)})}
+cell.append(renew);
+const reset=document.createElement('button');
+reset.className='secondary';reset.style.marginLeft='8px';reset.textContent='Trocar senha';
+reset.onclick=()=>{
+ $('resetClientId').value=u.id;
+ $('resetClientLabel').textContent='Cliente: '+u.username;
+ $('resetClientPassword').value='';
+ $('resetClientPasswordForm').classList.remove('hidden');
+ $('resetClientPassword').focus();
+};
+cell.append(reset);
+tr.append(cell);$('clientRows').append(tr)})}
 if(id==='epg'){await loadGuide();}
 if(id==='finance'){await loadPayments();}
 if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{
@@ -272,5 +283,24 @@ $('paymentForm').onsubmit=async e=>{
   })});
   $('paymentAmount').value='';$('paymentNote').value='';
   await loadPayments();notify('Cobrança manual cadastrada');
+ }catch(error){notify(error.message);}
+};
+
+$('cancelResetClientPassword').onclick=()=>{
+ $('resetClientPassword').value='';
+ $('resetClientPasswordForm').classList.add('hidden');
+};
+$('resetClientPasswordForm').onsubmit=async event=>{
+ event.preventDefault();
+ const id=$('resetClientId').value;
+ const password=$('resetClientPassword').value;
+ if(password.length<12){notify('A nova senha deve ter pelo menos 12 caracteres');return;}
+ try{
+  await request('/admin/clients/'+encodeURIComponent(id)+'/reset-password',{
+   method:'POST',body:JSON.stringify({password})
+  });
+  $('resetClientPassword').value='';
+  $('resetClientPasswordForm').classList.add('hidden');
+  notify('Senha atualizada. As sessões anteriores desse cliente foram invalidadas.');
  }catch(error){notify(error.message);}
 };
