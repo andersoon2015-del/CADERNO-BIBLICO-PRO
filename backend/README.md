@@ -256,3 +256,25 @@ ao cliente naquele momento, quando houver.
 Para integrar um provedor de pagamentos futuramente, será preciso verificar a
 autenticidade de webhooks, reconciliar operações pelo identificador do provedor,
 registrar reembolsos e aplicar regras de renovação numa transação idempotente.
+
+## Renovação manual de acesso (sem pagamento automático)
+
+No painel, o botão **Renovar manualmente** está disponível na conta do cliente.
+Ele exige que o cliente tenha um plano **ativo** e uma data de validade já
+definida. O administrador confirma expressamente a extensão antes de aplicá-la.
+
+- `POST /admin/users/:id/renew` recebe
+  `{"reference":"REFERENCIA_UNICA_DA_RENOVACAO"}`; a referência deve ter
+  entre 8 e 120 caracteres. A operação é restrita a administradores.
+- Se a conta ainda não venceu, os dias do plano são somados à validade
+  atual. Se venceu, contam da data/hora da renovação.
+- A alteração é atômica e registrada em `manual_renewals`, com plano,
+  duração, validade anterior e nova, administrador e referência.
+- `GET /admin/renewals` lista as últimas 500 renovações para auditoria.
+- Reutilizar uma referência não acrescenta dias outra vez (retorna 409).
+- **Não cria lançamentos financeiros, não processa cobranças, não confere
+  recebimento, não ativa usuários desativados e não funciona automaticamente.**
+
+Para bancos existentes, depois de criar um backup execute
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_manual_renewals.sql`
+antes de iniciar a nova versão. A migração pode ser reaplicada.
