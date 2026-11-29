@@ -193,3 +193,8 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - O CI sobe **PostgreSQL + API + Nginx/painel** no Docker Compose de homologação e executa `backend/test/staging-journey.test.mjs` por `http://127.0.0.1:8080/api`.
 - O teste cria cliente e mídia fictícios, faz login como cliente, consulta catálogo, inicia reprodução simulada, envia heartbeat, desconecta todas as telas e confirma o bloqueio do cliente.
 - O teste não acessa nem transmite conteúdo audiovisual externo. Passar no CI **não comprova a reprodução de vídeos reais em TV Box**; isso exigirá instalação e verificação em aparelho físico com transmissão licenciada.
+
+## Segurança de rede em versões Android
+- O manifesto padrão do aplicativo estabelece `android:usesCleartextTraffic=false` para bloquear HTTP sem criptografia.
+- Apenas o manifesto `src/debug/AndroidManifest.xml` reabilita HTTP em compilações **debug**, para teste no emulador local `10.0.2.2`.
+- Os dois workflows Android verificam essa separação antes de compilar. APKs debug não devem ser distribuídos comercialmente; utilize HTTPS público e release assinado para produção.

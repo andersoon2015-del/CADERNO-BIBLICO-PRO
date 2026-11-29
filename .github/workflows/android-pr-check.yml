@@ -26,6 +26,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verificar HTTP restrito ao debug
+        run: node android-app/scripts/check-manifests.mjs
       - name: Compilar versão Android de testes
         working-directory: android-app
         run: gradle --no-daemon --stacktrace assembleDebug

@@ -2,8 +2,8 @@
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-feature android:name="android.software.leanback" android:required="false"/>
 <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-<application android:label="Nexus Play" android:theme="@android:style/Theme.Material.NoActionBar" android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true">
-<!--  HTTP apenas para desenvolvimento local. Para produção, exigir HTTPS.  -->
+<application android:label="Nexus Play" android:theme="@android:style/Theme.Material.NoActionBar" android:banner="@drawable/tv_banner" android:usesCleartextTraffic="false">
+<!-- Compilações de distribuição exigem HTTPS; desenvolvimento libera HTTP apenas em src/debug. -->
 <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
 <intent-filter>
 <action android:name="android.intent.action.MAIN"/>

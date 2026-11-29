@@ -60,6 +60,8 @@ jobs:
           ls -la android-app
           test -f android-app/settings.gradle.kts
 
+      - name: Validar manifestos de rede
+        run: node android-app/scripts/check-manifests.mjs
       - name: Compilar APK Android TV
         working-directory: android-app
         env:
