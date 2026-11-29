@@ -146,8 +146,8 @@ O domínio `api.example.com` é apenas ilustrativo e não aponta para esta aplic
 O painel permite alterar a data de vencimento dos clientes já cadastrados.
 Use **Alterar validade** na tabela de usuários para escolher uma data no
 formato AAAA-MM-DD ou deixar o campo vazio para retirar o vencimento.
-A data é interpretada no final do dia em UTC; a interface exibe a data no
-fuso horário do navegador. Para cobrança real, será necessário definir
+A data é interpretada no final do dia em UTC; a interface mostra a data
+em UTC e sinaliza contas vencidas. Para cobrança real, será necessário definir
 formalmente o fuso horário e a regra comercial de vencimento.
 
 A API também fornece `POST /admin/users/:id/expiry` com um corpo
