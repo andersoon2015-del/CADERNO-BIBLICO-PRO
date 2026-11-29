@@ -67,11 +67,6 @@ jobs:
         env:
           NEXUS_TEST_BASE_URL: http://localhost:4000
         run: node --test test/favorites-api.test.mjs test/content-admin-api.test.mjs test/payments-api.test.mjs test/reset-password-api.test.mjs test/subscription-renew-api.test.mjs
-      - name: Testar senha administrativa e revogação de sessão
-        working-directory: backend
-        env:
-          NEXUS_TEST_BASE_URL: http://localhost:4000
-        run: node --test test/admin-password-api.test.mjs
       - name: Validar disponibilidade do banco pela API
         run: |
           curl --fail --silent http://localhost:4000/health/ready
@@ -112,6 +107,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:8080/ | grep -q "Nexus Play"
           curl --fail --silent http://127.0.0.1:8080/api/health/ready | grep -q '"ready":true'
           NEXUS_STAGING_BASE_URL=http://127.0.0.1:8080 node --test backend/test/staging-proxy.test.mjs
+          NEXUS_TEST_BASE_URL=http://127.0.0.1:8080/api node --test backend/test/admin-password-api.test.mjs
       - name: Limpar ambiente de integração
         if: always()
         env:
