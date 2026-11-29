@@ -140,6 +140,111 @@ async function handler(req,res){
     send(res,201,{id});return;
   }
   const contentMatch=/^\/admin\/content\/([^/]+)$/.exec(pathname);
+  if(contentMatch&&method==='PATCH'){
+    await requireUser(req,true);
+    const id=uuid(contentMatch[1]), p=await body(req);
+    const fields=Object.keys(p);
+    const allowed=new Set(['title','kind','synopsis','published','stream_url']);
+    if(fields.length===0||fields.some(k=>!allowed.has(k)))fail(400,'Campos inválidos');
+    if('title' in p&&!validString(p.title,200))fail(400,'Título inválido');
+    if('kind' in p&&!allowedKinds.has(p.kind))fail(400,'Tipo inválido');
+    if('synopsis' in p&&(typeof p.synopsis!=='string'||p.synopsis.length>2000))fail(400,'Sinopse inválida');
+    if('published' in p&&typeof p.published!=='boolean')fail(400,'Publicação inválida');
+    if('stream_url' in p&&p.stream_url!==null&&p.stream_url!==''&&
+       (typeof p.stream_url!=='string'||p.stream_url.length>2000||
+       !/^https:\/\//i.test(p.stream_url)))fail(400,'Use uma URL de transmissão HTTPS');
+    const assignments=[], params=[];
+    for(const field of fields){
+      params.push(field==='stream_url'?(p[field]||null):field==='title'?p[field].trim():p[field]);
+      assignments.push(field+'=
+    await requireUser(req,true);const id=uuid(contentMatch[1]);
+    await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
+  }
+  if(pathname==='/admin/users'&&method==='GET'){
+    await requireUser(req,true);
+    const r=await pool.query('SELECT id,username,role,active,expires_at,created_at FROM users ORDER BY created_at DESC LIMIT 1000');
+    send(res,200,r.rows);return;
+  }
+  if(pathname==='/admin/users'&&method==='POST'){
+    await requireUser(req,true);const p=await body(req);
+    if(!validString(p.username,80)||typeof p.password!=='string')fail(400,'Usuário e senha obrigatórios');
+    const hash=hashPassword(p.password);
+    const expires=p.expires_at==null||p.expires_at===''?null:new Date(p.expires_at);
+    if(expires&&Number.isNaN(expires.getTime()))fail(400,'Validade inválida');
+    await pool.query("INSERT INTO users(id,username,password_hash,role,expires_at) VALUES($1,$2,$3,'viewer',$4)",
+      [randomUUID(),p.username.trim(),hash,expires]);
+    send(res,201,{ok:true});return;
+  }
+  const userMatch=/^\/admin\/users\/([^/]+)\/status$/.exec(pathname);
+  if(userMatch&&method==='POST'){
+    const admin=await requireUser(req,true);const id=uuid(userMatch[1]),p=await body(req);
+    if(id===admin.id)fail(400,'Não é permitido desativar a própria conta');
+    if(typeof p.active!=='boolean')fail(400,'Status inválido');
+    const r=await pool.query('UPDATE users SET active=$1 WHERE id=$2 AND role=\'viewer\' RETURNING id',[p.active,id]);
+    if(!r.rowCount)fail(404,'Usuário não encontrado');
+    if(!p.active)await pool.query('DELETE FROM playback_sessions WHERE user_id=$1',[id]);
+    send(res,200,{ok:true});return;
+  }
+  fail(404,'Rota não encontrada');
+}
+http.createServer(async(req,res)=>{
+  try{await handler(req,res);}
+  catch(e){
+    if(e.code==='23505'){send(res,409,{error:'Nome de usuário já cadastrado'});return;}
+    if(e.code==='23503'){send(res,404,{error:'Registro relacionado não encontrado'});return;}
+    if(!e.status)console.error('Erro interno:',e);
+    send(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor'});
+  }
+}).listen(port,'0.0.0.0',()=>console.log('Nexus Play API escutando na porta '+port));
++params.length);
+    }
+    params.push(id);
+    const result=await pool.query('UPDATE content SET '+assignments.join(', ')+' WHERE id=
+    await requireUser(req,true);const id=uuid(contentMatch[1]);
+    await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
+  }
+  if(pathname==='/admin/users'&&method==='GET'){
+    await requireUser(req,true);
+    const r=await pool.query('SELECT id,username,role,active,expires_at,created_at FROM users ORDER BY created_at DESC LIMIT 1000');
+    send(res,200,r.rows);return;
+  }
+  if(pathname==='/admin/users'&&method==='POST'){
+    await requireUser(req,true);const p=await body(req);
+    if(!validString(p.username,80)||typeof p.password!=='string')fail(400,'Usuário e senha obrigatórios');
+    const hash=hashPassword(p.password);
+    const expires=p.expires_at==null||p.expires_at===''?null:new Date(p.expires_at);
+    if(expires&&Number.isNaN(expires.getTime()))fail(400,'Validade inválida');
+    await pool.query("INSERT INTO users(id,username,password_hash,role,expires_at) VALUES($1,$2,$3,'viewer',$4)",
+      [randomUUID(),p.username.trim(),hash,expires]);
+    send(res,201,{ok:true});return;
+  }
+  const userMatch=/^\/admin\/users\/([^/]+)\/status$/.exec(pathname);
+  if(userMatch&&method==='POST'){
+    const admin=await requireUser(req,true);const id=uuid(userMatch[1]),p=await body(req);
+    if(id===admin.id)fail(400,'Não é permitido desativar a própria conta');
+    if(typeof p.active!=='boolean')fail(400,'Status inválido');
+    const r=await pool.query('UPDATE users SET active=$1 WHERE id=$2 AND role=\'viewer\' RETURNING id',[p.active,id]);
+    if(!r.rowCount)fail(404,'Usuário não encontrado');
+    if(!p.active)await pool.query('DELETE FROM playback_sessions WHERE user_id=$1',[id]);
+    send(res,200,{ok:true});return;
+  }
+  fail(404,'Rota não encontrada');
+}
+http.createServer(async(req,res)=>{
+  try{await handler(req,res);}
+  catch(e){
+    if(e.code==='23505'){send(res,409,{error:'Nome de usuário já cadastrado'});return;}
+    if(e.code==='23503'){send(res,404,{error:'Registro relacionado não encontrado'});return;}
+    if(!e.status)console.error('Erro interno:',e);
+    send(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor'});
+  }
+}).listen(port,'0.0.0.0',()=>console.log('Nexus Play API escutando na porta '+port));
++params.length+' RETURNING id',params);
+    if(!result.rowCount)fail(404,'Conteúdo não encontrado');
+    // Evite novas sessões para conteúdo despublicado.
+    if(p.published===false)await pool.query('DELETE FROM playback_sessions WHERE content_id=$1',[id]);
+    send(res,200,{ok:true,id});return;
+  }
   if(contentMatch&&method==='DELETE'){
     await requireUser(req,true);const id=uuid(contentMatch[1]);
     await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
