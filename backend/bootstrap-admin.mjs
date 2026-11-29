@@ -8,6 +8,6 @@ const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.D
 try{
   const hash=hashPassword(pass);
   await pool.query(`INSERT INTO users(id,username,password_hash,role) VALUES($1,$2,$3,'admin')
-  ON CONFLICT(username) DO UPDATE SET password_hash=EXCLUDED.password_hash,role='admin',active=true`,[randomUUID(),name,hash]);
+  ON CONFLICT(username) DO UPDATE SET password_hash=EXCLUDED.password_hash,role='admin',active=true,token_version=users.token_version+1`,[randomUUID(),name,hash]);
   console.log('Administrador criado ou atualizado.');
 }catch(e){console.error('Falha ao configurar administrador:',e.message);process.exitCode=1;}finally{await pool.end();}
