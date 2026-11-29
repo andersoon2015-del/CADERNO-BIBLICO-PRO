@@ -162,13 +162,31 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
       expectStatus(await api('/admin/users/'+userRecord.id+'/expiry',{
         method:'POST',token:adminToken,body:{expires_at:expired}
       }),200);
-      expectStatus(await api('/catalog',{token:viewerToken}),403);
-      expectStatus(await api('/auth/login',{method:'POST',body:{username,password}}),403);
+      expectStatus(await api('/catalog',{token:newToken}),403);
+      expectStatus(await api('/auth/login',{method:'POST',
+        body:{username,password:'SenhaNovaCliente!2026'}}),403);
       expectStatus(await api('/admin/users/'+userRecord.id+'/expiry',{
         method:'POST',token:adminToken,body:{expires_at:null}
       }),200);
       expectStatus(await api('/catalog',{token:viewerToken}),200);
 
+      const deniedReset=await api('/admin/users/'+userRecord.id+'/password',{
+        method:'POST',token:viewerToken,body:{password:'SenhaNovaCliente!2026'}
+      });
+      expectStatus(deniedReset,403);
+      expectStatus(await api('/admin/users/'+userRecord.id+'/password',{
+        method:'POST',token:adminToken,body:{password:'curta'}
+      }),400);
+      expectStatus(await api('/admin/users/'+userRecord.id+'/password',{
+        method:'POST',token:adminToken,body:{password:'SenhaNovaCliente!2026'}
+      }),200);
+      expectStatus(await api('/catalog',{token:viewerToken}),401);
+      expectStatus(await api('/auth/login',{method:'POST',body:{username,password}}),401);
+      const newLogin=await api('/auth/login',{method:'POST',
+        body:{username,password:'SenhaNovaCliente!2026'}});
+      expectStatus(newLogin,200);
+      const newToken=newLogin.data.token;
+      expectStatus(await api('/catalog',{token:newToken}),200);
       expectStatus(await api('/admin/users/'+userRecord.id+'/status',{
         method:'POST',token:adminToken,body:{active:false}}),200);
       expectStatus(await api('/catalog',{token:viewerToken}),403);
