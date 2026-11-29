@@ -207,3 +207,26 @@ da restauração.
 O CI verifica a sintaxe do script e testa uma operação de `pg_dump` e
 `pg_restore` entre dois bancos temporários. Isso não substitui testes
 periódicos dos backups reais de produção.
+
+## Planos e vínculo comercial (sem pagamentos)
+
+O painel permite cadastrar planos com nome, preço em **centavos de real**
+(`price_cents`), duração em dias (`duration_days`) e status ativo/inativo.
+O administrador pode atribuir ou retirar um plano de um cliente pelo botão
+**Alterar plano**. Planos inativos não podem ser atribuídos a novos clientes.
+
+Rotas restritas a administradores:
+- `GET /admin/plans` lista os planos;
+- `POST /admin/plans` recebe `{"name":"Mensal","price_cents":2990,"duration_days":30}`;
+- `POST /admin/plans/:id/status` recebe `{"active":false}`;
+- `POST /admin/users/:id/plan` recebe `{"plan_id":"UUID"}` ou `{"plan_id":null}`.
+
+**A atribuição de um plano é apenas administrativa:** não cobra, não
+altera automaticamente o vencimento e não habilita nem restringe catálogos.
+O acesso continua dependendo do status da conta e da data configurada
+individualmente. Para comercialização será preciso implementar pagamentos,
+regras de renovação, histórico de transações e conciliação de webhooks.
+
+Em banco existente, faça backup e execute **antes** de publicar a API:
+`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_plans.sql`.
+O arquivo também é seguro para ser reaplicado.
