@@ -90,6 +90,7 @@ jobs:
           docker compose -f compose.staging.yml exec -T api node src/seed-admin.mjs
           curl --fail --silent http://127.0.0.1:8080/ | grep -q "Nexus Play"
           curl --fail --silent http://127.0.0.1:8080/api/health/ready | grep -q '"ready":true'
+          node --test backend/test/staging-proxy.test.mjs
       - name: Limpar ambiente de integração
         if: always()
         env:
