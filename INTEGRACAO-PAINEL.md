@@ -58,3 +58,17 @@ A rota `http://localhost:4000/health` verifica se a API está de pé.
 - O campo altera o endereço **durante a compilação**; não inicia nem hospeda o backend. Para login em celular físico, antes é necessário colocar o backend e PostgreSQL em um servidor com HTTPS.
 - **Não coloque credenciais administrativas ou links de playlists privadas nas variáveis do workflow.**
 - O APK deste fluxo é debug, apenas para testes, não distribuição comercial.
+
+## Preparação para hospedagem de testes
+Esta etapa **não publica nada na internet** e não configura cobrança. O backend pode ser executado em ambiente Docker ou numa hospedagem que aceite serviços Node.js.
+
+1. Em uma máquina local, copie `/.env.example` para `/.env` na raiz e escolha `POSTGRES_PASSWORD` forte. O Docker Compose usa essa senha e expõe o PostgreSQL somente em `127.0.0.1`.
+2. Em `backend/.env`, configure `DATABASE_URL` com a **mesma senha** e o hostname correto: `localhost` se a API rodar fora do Docker no mesmo computador, ou o hostname de serviço do banco se ambos estiverem na mesma rede Docker.
+3. Configure `JWT_SECRET` aleatório e `ADMIN_PASSWORD` forte; use `ADMIN_ORIGIN` com o endereço HTTPS exato do painel web, sem barra no final.
+4. Execute `docker compose up -d` para o banco, `npm run db:migrate` e `npm run seed:admin` em `backend/`. Execute a API com `npm start`.
+5. Consulte `/health/ready`; o retorno `{"ready":true}` confirma conexão e presença de tabelas essenciais, não a reprodução dos canais nem a validade de assinaturas.
+6. Para hospedagem, defina `DATABASE_URL`, `JWT_SECRET`, `PORT`, `ADMIN_ORIGIN` e outras credenciais **no painel seguro do provedor**, nunca em arquivos enviados ao GitHub. Execute migrações antes de liberar o tráfego.
+7. Publique o frontend `admin-web` separadamente com `VITE_API_BASE_URL` apontando para a URL HTTPS pública da API (sem segredos). Configure CORS com o domínio público exato do frontend.
+8. Só então compile o APK com o campo `api_base_url` do GitHub Actions apontando para essa API HTTPS.
+
+**Antes do uso comercial:** configurar domínio e TLS, backups e restauração de PostgreSQL, monitoramento, segurança de streams e revisão de autenticação. A geração de APK e os testes de CI não substituem testes em aparelhos físicos.

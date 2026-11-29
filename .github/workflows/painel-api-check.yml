@@ -65,6 +65,11 @@ jobs:
         env:
           NEXUS_TEST_BASE_URL: http://localhost:4000
         run: node --test test/favorites-api.test.mjs test/content-admin-api.test.mjs
+      - name: Validar disponibilidade do banco pela API
+        run: |
+          curl --fail --silent http://localhost:4000/health/ready
+      - name: Compilar imagem Docker da API
+        run: docker build -t nexus-play-api:ci ./backend
       - name: Compilar painel web
         working-directory: admin-web
         run: |

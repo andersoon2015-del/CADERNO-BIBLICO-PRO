@@ -24,7 +24,15 @@ const loginSchema=z.object({username:z.string().min(1).max(120),password:z.strin
 const clientSchema=z.object({username:z.string().min(3).max(80),password:z.string().min(8),expires_at:z.string().datetime({offset:true}).nullable().optional()});
 const contentSchema=z.object({title:z.string().min(1).max(250),kind:z.enum(['live','movie','series','anime']),synopsis:z.string().max(4000).default(''),stream_url:z.string().url().max(3000).nullable().optional(),published:z.boolean().default(false)});
 const limiter=rateLimit({windowMs:15*60*1000,limit:15,standardHeaders:'draft-7',legacyHeaders:false});
-app.get('/health',(_req,res)=>res.json({ok:true}));
+app.get('/health',(_req,res)=>res.json({ok:true,service:'nexus-play-api'}));
+app.get('/health/ready',wrap(async(_req,res)=>{
+ const [connection,tables]=await Promise.all([
+  db.query('SELECT 1'),
+  db.query("SELECT to_regclass('public.app_users') AS users, to_regclass('public.contents') AS catalog, to_regclass('public.favorites') AS favorites")
+ ]);
+ const ready=connection.rowCount===1&&Object.values(tables.rows[0]||{}).every(Boolean);
+ res.status(ready?200:503).json({ready});
+}));
 app.post('/auth/login',limiter,wrap(async(req,res)=>{
  const input=loginSchema.safeParse(req.body);if(!input.success)return res.status(400).json({error:'Dados inválidos'});
  const {rows}=await db.query('SELECT id,username,password_hash,role,status,expires_at FROM app_users WHERE username=$1',[input.data.username]);

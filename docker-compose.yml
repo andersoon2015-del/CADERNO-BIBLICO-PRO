@@ -3,10 +3,15 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: nexus
-      POSTGRES_PASSWORD: local-dev-only-change-me
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env da raiz}
       POSTGRES_DB: nexus_play
     ports:
       - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U nexus -d nexus_play"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
     volumes:
       - nexus_pg_data:/var/lib/postgresql/data
 volumes:
