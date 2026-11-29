@@ -140,3 +140,19 @@ de logs, distribuição de mídia, proteção na origem dos vídeos, política d
 monitoramento contínuo, recuperação de desastres ou proteção robusta contra ataques.
 Não coloque usuários reais nem venda o serviço antes de completar essas etapas.
 O domínio `api.example.com` é apenas ilustrativo e não aponta para esta aplicação.
+
+## Renovação e validade das contas de clientes
+
+O painel permite alterar a data de vencimento dos clientes já cadastrados.
+Use **Alterar validade** na tabela de usuários para escolher uma data no
+formato AAAA-MM-DD ou deixar o campo vazio para retirar o vencimento.
+A data é interpretada no final do dia em UTC; a interface exibe a data no
+fuso horário do navegador. Para cobrança real, será necessário definir
+formalmente o fuso horário e a regra comercial de vencimento.
+
+A API também fornece `POST /admin/users/:id/expiry` com um corpo
+`{"expires_at":"2027-01-31T23:59:59.999Z"}` ou
+`{"expires_at":null}` para contas sem vencimento.
+Somente administradores podem alterar a validade de usuários do tipo `viewer`.
+A API continua verificando data e status de cada conta nas rotas privadas.
+Este mecanismo **não processa pagamentos** nem renova assinaturas automaticamente.
