@@ -34,6 +34,13 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
   assert.equal(admin.data.role,'admin');
   const adminToken=admin.data.token;
 
+  const invalidPassword=await api('/admin/users',{method:'POST',token:adminToken,
+    body:{username:'invalid-short-password',password:'1234'}});
+  expectStatus(invalidPassword,400);
+  const insecureStream=await api('/admin/content',{method:'POST',token:adminToken,
+    body:{title:'Inseguro',kind:'movie',stream_url:'http://example.com/video.m3u8',published:false}});
+  expectStatus(insecureStream,400);
+
   const username='testviewer_'+Date.now();
   const password='SenhaDeTeste!2026';
   const user=await api('/admin/users',{method:'POST',token:adminToken,
