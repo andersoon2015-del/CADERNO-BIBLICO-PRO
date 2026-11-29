@@ -208,9 +208,49 @@ async function handler(req,res){
     await requireUser(req,true);const id=uuid(contentMatch[1]);
     await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
   }
+  if(pathname==='/admin/plans'&&method==='GET'){
+    await requireUser(req,true);
+    const r=await pool.query('SELECT id,name,price_cents,duration_days,active,created_at FROM plans ORDER BY created_at DESC');
+    send(res,200,r.rows);return;
+  }
+  if(pathname==='/admin/plans'&&method==='POST'){
+    await requireUser(req,true);
+    const p=await body(req);
+    if(!validString(p.name,100)||
+       !Number.isSafeInteger(p.price_cents)||p.price_cents<0||p.price_cents>100000000||
+       !Number.isSafeInteger(p.duration_days)||p.duration_days<1||p.duration_days>3650)
+      fail(400,'Nome, preço em centavos ou duração inválidos');
+    const id=randomUUID();
+    await pool.query('INSERT INTO plans(id,name,price_cents,duration_days) VALUES($1,$2,$3,$4)',
+      [id,p.name.trim(),p.price_cents,p.duration_days]);
+    send(res,201,{id});return;
+  }
+  const planStatus=/^\/admin\/plans\/([^/]+)\/status$/.exec(pathname);
+  if(planStatus&&method==='POST'){
+    await requireUser(req,true);
+    const id=uuid(planStatus[1]),p=await body(req);
+    if(typeof p.active!=='boolean')fail(400,'Status inválido');
+    const r=await pool.query('UPDATE plans SET active=$1 WHERE id=$2 RETURNING id',[p.active,id]);
+    if(!r.rowCount)fail(404,'Plano não encontrado');
+    send(res,200,{ok:true});return;
+  }
+  const planAssign=/^\/admin\/users\/([^/]+)\/plan$/.exec(pathname);
+  if(planAssign&&method==='POST'){
+    await requireUser(req,true);
+    const id=uuid(planAssign[1]),p=await body(req);
+    if(!Object.hasOwn(p,'plan_id'))fail(400,'Plano obrigatório');
+    const planId=p.plan_id===null?null:uuid(p.plan_id);
+    if(planId!==null){
+      const found=await pool.query('SELECT id FROM plans WHERE id=$1 AND active=true',[planId]);
+      if(!found.rowCount)fail(400,'Plano inexistente ou inativo');
+    }
+    const updated=await pool.query("UPDATE users SET plan_id=$1 WHERE id=$2 AND role='viewer' RETURNING id",[planId,id]);
+    if(!updated.rowCount)fail(404,'Cliente não encontrado');
+    send(res,200,{ok:true});return;
+  }
   if(pathname==='/admin/users'&&method==='GET'){
     await requireUser(req,true);
-    const r=await pool.query('SELECT id,username,role,active,expires_at,created_at FROM users ORDER BY created_at DESC LIMIT 1000');
+    const r=await pool.query('SELECT u.id,u.username,u.role,u.active,u.expires_at,u.created_at,u.plan_id,p.name AS plan_name FROM users u LEFT JOIN plans p ON p.id=u.plan_id ORDER BY u.created_at DESC LIMIT 1000');
     send(res,200,r.rows);return;
   }
   if(pathname==='/admin/users'&&method==='POST'){
