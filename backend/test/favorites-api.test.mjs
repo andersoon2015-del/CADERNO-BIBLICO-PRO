@@ -40,5 +40,5 @@ test('favoritos são privados, persistem e obedecem ao bloqueio', async()=>{
  const blocked=await req('/admin/clients/'+client.body.id,adminToken,'PATCH',{status:'blocked'});
  assert.equal(blocked.status,200);
  const noAccess=await req('/favorites',token);
- assert.equal(noAccess.status,403);
+ assert.equal(noAccess.status,401);
 });

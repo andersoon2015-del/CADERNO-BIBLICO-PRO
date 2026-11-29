@@ -110,10 +110,24 @@ app.post('/admin/clients',auth,allowed,admin,wrap(async(req,res)=>{
  res.status(201).json(rows[0]);
 }));
 app.patch('/admin/clients/:id',auth,allowed,admin,wrap(async(req,res)=>{
+ const id=z.string().uuid().safeParse(req.params.id);
  const x=z.object({status:z.enum(['active','blocked']).optional(),expires_at:z.string().datetime({offset:true}).nullable().optional()}).strict().safeParse(req.body);
- if(!x.success||Object.keys(x.data).length===0)return res.status(400).json({error:'Dados inválidos'});
- const {rows}=await db.query("UPDATE app_users SET status=COALESCE($2,status),expires_at=CASE WHEN $3 THEN $4::timestamptz ELSE expires_at END WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",[req.params.id,x.data.status??null,Object.hasOwn(x.data,'expires_at'),x.data.expires_at??null]);
- if(!rows[0])return res.status(404).json({error:'Cliente não encontrado'});res.json(rows[0]);
+ if(!id.success||!x.success||Object.keys(x.data).length===0)return res.status(400).json({error:'Dados inválidos'});
+ const conn=await db.connect();
+ try{
+  await conn.query('BEGIN');
+  const {rows}=await conn.query(
+   "UPDATE app_users SET status=COALESCE($2,status),expires_at=CASE WHEN $3 THEN $4::timestamptz ELSE expires_at END,token_version=CASE WHEN $2='blocked' AND status<>'blocked' THEN token_version+1 ELSE token_version END WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",
+   [id.data,x.data.status??null,Object.hasOwn(x.data,'expires_at'),x.data.expires_at??null]
+  );
+  if(!rows[0]){await conn.query('ROLLBACK');return res.status(404).json({error:'Cliente não encontrado'});}
+  if(x.data.status==='blocked'){
+   await conn.query('UPDATE playback_sessions SET stopped_at=now() WHERE user_id=$1 AND stopped_at IS NULL',[id.data]);
+  }
+  await conn.query('COMMIT');
+  res.json(rows[0]);
+ }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{conn.release();}
 }));
 const renewalSchema=z.object({days:z.number().int().min(1).max(365)}).strict();
 app.post('/admin/clients/:id/renew',auth,allowed,admin,wrap(async(req,res)=>{

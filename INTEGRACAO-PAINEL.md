@@ -120,3 +120,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A API `GET /admin/subscriptions/attention` retorna contagens e os primeiros 100 clientes ordenados por data de vencimento. Acesso restrito a administradores.
 - O alerta é apenas visual no painel; **não envia mensagens automáticas** nem renova assinaturas sem ação do administrador.
 - Contas bloqueadas e contas sem vencimento não aparecem nessa lista. O relatório de resumo usa contagem completa, mesmo quando a lista é limitada a 100 itens.
+
+## Bloqueio imediato de clientes
+- Ao escolher **Bloquear** na seção Clientes, a API revoga os tokens JWT antigos e encerra as sessões de reprodução registradas no PostgreSQL na mesma transação.
+- Desbloquear uma conta **não recupera tokens antigos**; o cliente precisa entrar novamente. A medida evita que uma credencial emitida antes do bloqueio volte a funcionar.
+- O bloqueio não interrompe o tráfego de mídia já entregue diretamente ao player por URLs externas; links de streaming com expiração/gateway ainda são necessários antes da comercialização.
+- O teste `client-block-api.test.mjs` valida bloqueio, encerramento de sessões e novo login após desbloqueio.
