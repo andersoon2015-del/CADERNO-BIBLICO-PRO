@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY,
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  token_version INTEGER NOT NULL DEFAULT 0,
   role TEXT NOT NULL DEFAULT 'viewer' CHECK(role IN ('admin','viewer')),
   active BOOLEAN NOT NULL DEFAULT TRUE,
   expires_at TIMESTAMPTZ,
@@ -31,3 +32,6 @@ CREATE TABLE IF NOT EXISTS playback_sessions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS playback_active_user ON playback_sessions(user_id,expires_at);
+
+-- Compatibilidade com bancos existentes: execute como migração antes da atualização da API.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
