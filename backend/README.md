@@ -109,3 +109,34 @@ O pipeline testa o envio de `SIGTERM` depois dos testes de integração.
 
 Isto prepara o serviço para reinícios de contêineres; a estratégia de atualização
 sem indisponibilidade e a configuração de um proxy HTTPS ainda precisam ser definidas.
+
+## Implantação de referência com HTTPS (não executada)
+
+Há uma configuração **opcional** para um servidor Linux próprio:
+`compose.prod.yaml`, `Caddyfile` e `.env.production.example`.
+Ela inclui PostgreSQL em rede interna, API acessível apenas pelo proxy
+e Caddy nas portas 80 e 443 com emissão automática de certificado TLS.
+
+1. Registre um domínio ou subdomínio e aponte seu DNS para o servidor.
+2. Configure o firewall para permitir **80/TCP, 443/TCP e 443/UDP**.
+   Não exponha a porta 5432 do PostgreSQL nem a porta 4000 da API.
+3. Copie `.env.production.example` para `.env.production` e substitua TODOS
+   os dados ilustrativos por segredos reais e um domínio público próprio.
+   A senha de `POSTGRES_PASSWORD` deve coincidir com a embutida em `DATABASE_URL`,
+   com codificação URL adequada para caracteres especiais.
+4. Execute `docker compose --env-file .env.production -f compose.prod.yaml up -d --build`.
+5. Depois de o banco subir, configure a conta administrativa com variáveis
+   `NEXUS_ADMIN_USERNAME` e `NEXUS_ADMIN_PASSWORD` exportadas no terminal,
+   executando `docker compose --env-file .env.production -f compose.prod.yaml run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs`.
+6. Verifique `https://SEU_DOMINIO/ready`, depois abra
+   `https://SEU_DOMINIO/admin`. Configure o APK release com
+   `-PnexusReleaseApiBaseUrl=https://SEU_DOMINIO` e assine-o com sua chave
+   privada de distribuição Android.
+
+O proxy precisa acessar os servidores de certificados para emitir HTTPS.
+O Docker Compose é apenas uma **referência de implantação para um único host**;
+não inclui backups agendados, backups externos, migrações versionadas, retenção
+de logs, distribuição de mídia, proteção na origem dos vídeos, política de privacidade,
+monitoramento contínuo, recuperação de desastres ou proteção robusta contra ataques.
+Não coloque usuários reais nem venda o serviço antes de completar essas etapas.
+O domínio `api.example.com` é apenas ilustrativo e não aponta para esta aplicação.
