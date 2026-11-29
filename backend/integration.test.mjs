@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const base=process.env.NEXUS_TEST_BASE_URL||'http://127.0.0.1:4000';
+const adminName=process.env.NEXUS_ADMIN_USERNAME;
+const adminPassword=process.env.NEXUS_ADMIN_PASSWORD;
+if(!adminName||!adminPassword)throw Error('Credenciais de administrador de teste não configuradas');
+
+async function api(path,{method='GET',token,body}={}){
+  const response=await fetch(base+path,{
+    method,
+    headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  let result;try{result=await response.json()}catch{result=null}
+  return {status:response.status,data:result};
+}
+const expectStatus=(result,status)=>assert.equal(result.status,status,JSON.stringify(result.data));
+
+test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',async()=>{
+  const health=await api('/health');
+  expectStatus(health,200);
+
+  const unauthorized=await api('/catalog');
+  expectStatus(unauthorized,401);
+  const wrongLogin=await api('/auth/login',{method:'POST',body:{username:adminName,password:'senha-errada'}});
+  expectStatus(wrongLogin,401);
+
+  const admin=await api('/auth/login',{method:'POST',body:{username:adminName,password:adminPassword}});
+  expectStatus(admin,200);
+  assert.equal(admin.data.role,'admin');
+  const adminToken=admin.data.token;
+
+  const username='testviewer_'+Date.now();
+  const password='SenhaDeTeste!2026';
+  const user=await api('/admin/users',{method:'POST',token:adminToken,
+    body:{username,password,expires_at:null}});
+  expectStatus(user,201);
+
+  const listUsers=await api('/admin/users',{token:adminToken});
+  expectStatus(listUsers,200);
+  const userRecord=listUsers.data.find(u=>u.username===username);
+  assert.ok(userRecord?.id);
+
+  const login=await api('/auth/login',{method:'POST',body:{username,password}});
+  expectStatus(login,200);
+  const viewerToken=login.data.token;
+
+  const viewerDenied=await api('/admin/summary',{token:viewerToken});
+  expectStatus(viewerDenied,403);
+
+  const draft=await api('/admin/content',{method:'POST',token:adminToken,body:{
+    title:'Canal de teste autorizado',kind:'live',synopsis:'Somente validação automatizada',
+    stream_url:'https://example.com/test-stream.m3u8',published:false
+  }});
+  expectStatus(draft,201);
+  const id=draft.data.id;
+
+  try{
+    const before=await api('/catalog',{token:viewerToken});
+    expectStatus(before,200);
+    assert.ok(!before.data.some(c=>c.id===id));
+
+    const noDraft=await api('/playback/start',{method:'POST',token:viewerToken,
+      body:{content_id:id,device_id:'ci-device'}});
+    expectStatus(noDraft,404);
+
+    // O painel inicial oferece criação e exclusão; publicação é definida no cadastro.
+    const published=await api('/admin/content',{method:'POST',token:adminToken,body:{
+      title:'Filme de teste',kind:'movie',synopsis:'Teste de reprodução',
+      stream_url:'https://example.com/test-stream.m3u8',published:true
+    }});
+    expectStatus(published,201);
+    const publishedId=published.data.id;
+    try{
+      const catalog=await api('/catalog',{token:viewerToken});
+      expectStatus(catalog,200);
+      assert.ok(catalog.data.some(c=>c.id===publishedId&&c.has_stream));
+      assert.ok(catalog.data.every(c=>!('stream_url' in c)),'Catálogo não deve revelar URLs');
+
+      expectStatus(await api('/favorites/'+publishedId,{method:'POST',token:viewerToken}),200);
+      const favorites=await api('/favorites',{token:viewerToken});
+      expectStatus(favorites,200);
+      assert.ok(favorites.data.includes(publishedId));
+
+      const first=await api('/playback/start',{method:'POST',token:viewerToken,
+        body:{content_id:publishedId,device_id:'ci-device-A'}});
+      const second=await api('/playback/start',{method:'POST',token:viewerToken,
+        body:{content_id:publishedId,device_id:'ci-device-B'}});
+      expectStatus(first,200);expectStatus(second,200);
+      assert.ok(first.data.session_id);
+      assert.equal(first.data.stream_url,'https://example.com/test-stream.m3u8');
+
+      const third=await api('/playback/start',{method:'POST',token:viewerToken,
+        body:{content_id:publishedId,device_id:'ci-device-C'}});
+      expectStatus(third,429);
+
+      expectStatus(await api('/playback/'+first.data.session_id+'/heartbeat',
+        {method:'POST',token:viewerToken}),200);
+      expectStatus(await api('/playback/'+first.data.session_id+'/stop',
+        {method:'POST',token:viewerToken}),200);
+      expectStatus(await api('/playback/'+second.data.session_id+'/stop',
+        {method:'POST',token:viewerToken}),200);
+
+      expectStatus(await api('/favorites/'+publishedId,{method:'DELETE',token:viewerToken}),200);
+      const emptyFavorites=await api('/favorites',{token:viewerToken});
+      expectStatus(emptyFavorites,200);
+      assert.ok(!emptyFavorites.data.includes(publishedId));
+
+      expectStatus(await api('/admin/users/'+userRecord.id+'/status',{
+        method:'POST',token:adminToken,body:{active:false}}),200);
+      expectStatus(await api('/catalog',{token:viewerToken}),403);
+      expectStatus(await api('/auth/login',{method:'POST',body:{username,password}}),403);
+    }finally{
+      expectStatus(await api('/admin/content/'+publishedId,{method:'DELETE',token:adminToken}),200);
+    }
+  }finally{
+    expectStatus(await api('/admin/content/'+id,{method:'DELETE',token:adminToken}),200);
+  }
+});
