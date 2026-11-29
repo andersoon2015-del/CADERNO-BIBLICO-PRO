@@ -47,6 +47,7 @@ jobs:
           node --check backend/admin.js
           node --check backend/integration.test.mjs
           node --check backend/payment.test.mjs
+          node --check backend/renewal.test.mjs
       - name: Verificar imagem Docker do backend
         run: docker build --tag nexus-play-backend:ci backend
       - name: Validar configuração de implantação HTTPS
@@ -76,6 +77,10 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/003_manual_payments.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/003_manual_payments.sql
+      - name: Validar migração de renovações manuais
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/004_manual_renewals.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/004_manual_renewals.sql
       - name: Verificar backup e restauração com cliente PostgreSQL 16
         run: |
           bash -n backend/backup-db.sh
@@ -106,7 +111,7 @@ jobs:
           exit 1
       - name: Executar testes integrados
         working-directory: backend
-        run: node --test integration.test.mjs payment.test.mjs
+        run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs
       - name: Verificar encerramento seguro por SIGTERM
         run: |
           pid="$(cat backend-test.pid)"
