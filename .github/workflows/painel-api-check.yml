@@ -60,6 +60,11 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Testar API com clientes e favoritos
+        working-directory: backend
+        env:
+          NEXUS_TEST_BASE_URL: http://localhost:4000
+        run: node --test test/favorites-api.test.mjs
       - name: Compilar painel web
         working-directory: admin-web
         run: |

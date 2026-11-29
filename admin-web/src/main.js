@@ -11,7 +11,23 @@ const sessions=document.createElement('button');
 sessions.className='secondary';sessions.textContent='Ver telas';
 sessions.style.marginLeft='8px';
 sessions.onclick=()=>showSessions(u);
-cell.append(sessions);tr.append(cell);$('clientRows').append(tr)})}
+cell.append(sessions);
+const renew=document.createElement('button');
+renew.className='secondary';renew.textContent='Renovar +30 dias';
+renew.style.marginLeft='8px';
+renew.onclick=async()=>{
+  try{
+    const now=Date.now();
+    const last=u.expires_at?new Date(u.expires_at).getTime():0;
+    const start=Math.max(now,Number.isFinite(last)?last:0);
+    const expiry=new Date(start+30*86400000).toISOString();
+    await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',
+      body:JSON.stringify({expires_at:expiry,status:'active'})});
+    notify('Assinatura renovada por mais 30 dias.');
+    await load('clients');
+  }catch(e){notify(e.message);}
+};
+cell.append(renew);tr.append(cell);$('clientRows').append(tr)})}
 if(id==='epg'){await loadGuide();}
 if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{const p=document.createElement('p');p.textContent=c.title+' · '+c.kind+' · '+(c.published?'Publicado':'Rascunho');$('contentRows').append(p)})}}
 $('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await request('/auth/login',{method:'POST',body:JSON.stringify({username:$('user').value,password:$('pass').value})});if(r.role!=='admin')throw Error('Conta sem acesso administrativo');token=r.token;sessionStorage.setItem('nexus_admin_token',token);$('pass').value='';screen(true);switchView('dashboard')}catch(err){alert(err.message)}};
