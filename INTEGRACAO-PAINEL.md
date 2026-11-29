@@ -126,3 +126,7 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - Desbloquear uma conta **não recupera tokens antigos**; o cliente precisa entrar novamente. A medida evita que uma credencial emitida antes do bloqueio volte a funcionar.
 - O bloqueio não interrompe o tráfego de mídia já entregue diretamente ao player por URLs externas; links de streaming com expiração/gateway ainda são necessários antes da comercialização.
 - O teste `client-block-api.test.mjs` valida bloqueio, encerramento de sessões e novo login após desbloqueio.
+
+## Verificação de integridade de tabelas essenciais
+- O endpoint `/health/ready` também verifica tabelas de pagamentos, auditoria financeira, renovação de assinaturas e sessões de reprodução.
+- Se faltar uma dessas tabelas, responde HTTP 503 até que as migrações sejam aplicadas, evitando um resultado de prontidão enganoso. O endpoint de prontidão não comprova que vídeos ou serviços externos estejam funcionando.

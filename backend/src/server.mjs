@@ -39,7 +39,7 @@ app.get('/health',(_req,res)=>res.json({ok:true,service:'nexus-play-api'}));
 app.get('/health/ready',wrap(async(_req,res)=>{
  const [connection,tables]=await Promise.all([
   db.query('SELECT 1'),
-  db.query("SELECT to_regclass('public.app_users') AS users, to_regclass('public.contents') AS catalog, to_regclass('public.favorites') AS favorites")
+  db.query("SELECT to_regclass('public.app_users') AS users, to_regclass('public.contents') AS catalog, to_regclass('public.favorites') AS favorites, to_regclass('public.payments') AS payments, to_regclass('public.payment_events') AS payment_events, to_regclass('public.subscription_events') AS subscription_events, to_regclass('public.playback_sessions') AS sessions")
  ]);
  const ready=connection.rowCount===1&&Object.values(tables.rows[0]||{}).every(Boolean);
  res.status(ready?200:503).json({ready});
