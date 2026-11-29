@@ -121,6 +121,8 @@ private fun NexusPlayApp() {
     var entries by remember { mutableStateOf<List<Entry>>(emptyList()) }
     var category by remember { mutableStateOf("home") }
     var favoriteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Histórico restrito à sessão atual, sem misturar contas.
+    var recentIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var favoriteRefresh by remember { mutableIntStateOf(0) }
     var favoritePending by remember { mutableStateOf<Pair<String, String>?>(null) }
     var catalogQuery by remember { mutableStateOf("") }
@@ -187,8 +189,9 @@ private fun NexusPlayApp() {
     if (token != null && category == "home") {
         CinemaHome(onSelect = { selected ->
             when (selected) {
-                "profile" -> { token = null; demoMode = false; entries = emptyList(); category = "home"; errorMessage = "" }
-                "history", "search", "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
+                "profile" -> { token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); category = "home"; errorMessage = "" }
+                "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
+                "history", "search" -> { category = selected; catalogQuery = ""; errorMessage = "" }
                 "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
                 else -> { category = selected; catalogQuery = ""; errorMessage = "" }
             }
@@ -220,6 +223,7 @@ private fun NexusPlayApp() {
                 val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
                 demoMode = false
                 token = JSONObject(data).getString("token")
+                recentIds = emptyList()
                 password = ""
                 errorMessage = ""
             } catch (e: Exception) {
@@ -233,20 +237,20 @@ private fun NexusPlayApp() {
         run {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("NEXUS PLAY", color = accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); category = "home" }) { Text("Sair") }
+                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); category = "home" }) { Text("Sair") }
             }
             Spacer(Modifier.height(18.dp))
             run {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     OutlinedButton(onClick = { category = "home" }) { Text("← Início") }
-                    Text(when (category) { "live" -> "TV ao vivo"; "movie" -> "Filmes"; "series" -> "Séries"; "anime" -> "Animes"; "favorites" -> "Favoritos"; else -> "Catálogo" }, color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                    Text(when (category) { "live" -> "TV ao vivo"; "movie" -> "Filmes"; "series" -> "Séries"; "anime" -> "Animes"; "favorites" -> "Favoritos"; "history" -> "Recentes"; "search" -> "Busca geral"; else -> "Catálogo" }, color = Color.White, style = MaterialTheme.typography.headlineMedium)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = catalogQuery,
                         onValueChange = { catalogQuery = it },
-                        label = { Text("Buscar nesta categoria") },
+                        label = { Text(if (category == "search") "Buscar em todo o catálogo" else "Buscar nesta categoria") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -256,7 +260,16 @@ private fun NexusPlayApp() {
                 }
                 Spacer(Modifier.height(12.dp))
                 val filtered = entries.filter {
-                    (if (category == "favorites") it.id in favoriteIds else it.kind == category) && it.title.contains(catalogQuery.trim(), ignoreCase = true)
+                    val inCategory = when (category) {
+                        "favorites" -> it.id in favoriteIds
+                        "history" -> it.id in recentIds
+                        "search" -> true
+                        else -> it.kind == category
+                    }
+                    inCategory && it.title.contains(catalogQuery.trim(), ignoreCase = true)
+                }.let { results ->
+                    if (category == "history") results.sortedBy { recentIds.indexOf(it.id) }
+                    else results
                 }
                 if (demoMode) {
                     Text("DEMONSTRAÇÃO VISUAL • Catálogo ilustrativo, sem vídeos reais", color = Color(0xFF90C8FF), fontSize = 13.sp)
@@ -265,6 +278,8 @@ private fun NexusPlayApp() {
                 if (!isRefreshing && filtered.isEmpty()) {
                     Text(
                         if (catalogQuery.isNotBlank()) "Nenhum título corresponde à busca."
+                        else if (category == "history") "Nenhum conteúdo aberto nesta sessão."
+                        else if (category == "favorites") "Sua lista de favoritos está vazia."
                         else "Nenhum conteúdo publicado nesta categoria.",
                         color = Color.LightGray,
                         modifier = Modifier.padding(vertical = 22.dp)
@@ -280,7 +295,10 @@ private fun NexusPlayApp() {
                             .clickable {
                                 if (demoMode) errorMessage = "Prévia visual: a reprodução estará disponível após configurar a API e publicar conteúdos autorizados."
                                 else if (!entry.hasStream) errorMessage = "Este conteúdo não possui link de reprodução"
-                                else playing = entry
+                                else {
+                                    recentIds = (listOf(entry.id) + recentIds.filterNot { it == entry.id }).take(30)
+                                    playing = entry
+                                }
                             }.padding(20.dp)) {
                             Text(entry.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                             if (entry.synopsis.isNotBlank()) Text(entry.synopsis, color = Color.LightGray, maxLines = 2)
