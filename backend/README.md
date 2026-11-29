@@ -99,3 +99,13 @@ URLs inseridas pelo painel de edição devem usar HTTPS; usar apenas fontes auto
 - `GET /ready`: consulta PostgreSQL e retorna `200 {"ready":true}` se o serviço estiver pronto ou `503 {"ready":false}` se não conseguir acessar o banco.
 
 O Docker Compose utiliza `/ready` no healthcheck do contêiner da API, para indicar falhas de conexão com o banco. Não são expostos detalhes nem credenciais da conexão nas respostas.
+
+## Encerramento seguro
+
+Ao receber `SIGTERM` ou `SIGINT`, a API interrompe novos atendimentos,
+aguarda o encerramento do servidor HTTP e fecha o pool de conexões PostgreSQL.
+Existe um limite de dez segundos para evitar encerramentos presos indefinidamente.
+O pipeline testa o envio de `SIGTERM` depois dos testes de integração.
+
+Isto prepara o serviço para reinícios de contêineres; a estratégia de atualização
+sem indisponibilidade e a configuração de um proxy HTTPS ainda precisam ser definidas.
