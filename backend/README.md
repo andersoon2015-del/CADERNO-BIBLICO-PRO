@@ -52,3 +52,33 @@ rate limiting, monitoramento, backups, logging e revisão de segurança.
 - Proteger a aplicação com HTTPS e rede/conta administrativa controlada.
 - Use banco separado do banco de outros sistemas.
 - Sem implantação ou configuração de PostgreSQL, este backend **não estará acessível online**.
+
+## Execução local com Docker Compose (nova opção)
+
+1. Instale Docker com o plugin Compose.
+2. No diretório `backend`, copie `.env.example` para `.env` e substitua todos os valores de exemplo.
+   Mantenha `POSTGRES_PASSWORD` e a senha embutida em `DATABASE_URL` idênticas.
+   Se houver caracteres especiais na senha, aplique codificação URL na string de conexão.
+3. Execute `docker compose up -d --build`.
+4. Crie ou atualize o administrador:
+   `docker compose run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs`.
+   Antes desse comando, exporte as duas variáveis em seu terminal. O arquivo `.env`
+   é utilizado pelo Compose para interpolação, mas não injeta automaticamente as
+   variáveis de administrador no contêiner.
+5. Acesse `http://127.0.0.1:4000/admin` para abrir o painel local.
+6. `docker compose logs -f api` mostra os logs do servidor; `docker compose down` encerra os serviços
+   sem excluir o volume de dados.
+
+O script `schema.sql` é executado somente na inicialização de um volume PostgreSQL vazio.
+Mudanças futuras na estrutura do banco devem usar migrações versionadas e backups.
+**Não execute `docker compose down -v` em um ambiente com dados importantes**:
+isso apaga o volume do PostgreSQL.
+
+A porta 4000 fica vinculada apenas a `127.0.0.1`, portanto não é acessível
+diretamente de uma TV Box na rede. Para conectar um aparelho de verdade,
+hospede a API atrás de proxy HTTPS e configure sua URL pública no APK.
+O Docker Compose fornecido é uma referência de desenvolvimento, **não uma
+configuração pronta para operar em produção**.
+
+A validação automática do backend agora inclui a construção da imagem Docker
+e testes de integração com PostgreSQL temporário; não utiliza credenciais reais.
