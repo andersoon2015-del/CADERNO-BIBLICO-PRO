@@ -78,6 +78,20 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
 
+      - name: Validar modelo HTTPS sem publicar serviços
+        env:
+          POSTGRES_PASSWORD: test-only-database-pass
+          JWT_SECRET: test-only-long-random-secret-with-32-characters
+          ADMIN_USERNAME: test_admin
+          ADMIN_PASSWORD: test-only-long-admin-password
+          NEXUS_DOMAIN: nexus.example.org
+          TLS_CONTACT_EMAIL: certs@example.org
+        run: |
+          docker compose -f compose.production.yml config --quiet
+          docker run --rm \
+            -e NEXUS_DOMAIN -e TLS_CONTACT_EMAIL \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.9-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Testar painel e API juntos via Docker Compose
         env:
           POSTGRES_PASSWORD: integration-only-test-pass
