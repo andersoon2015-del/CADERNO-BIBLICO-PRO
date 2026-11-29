@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus Play | Administração</title>
+<style>
+:root{font-family:system-ui,Arial;background:#08101f;color:#e9f1ff;color-scheme:dark}
+body{margin:0 auto;max-width:1100px;padding:24px}h1{color:#69baff}h2{margin-top:34px}
+section{background:#14253d;border-radius:14px;padding:20px;margin:16px 0}
+input,select,textarea,button{font:inherit;padding:10px;margin:5px;border:1px solid #58708d;border-radius:8px;background:#0b1a30;color:white}
+button{background:#155b9c;cursor:pointer}button:hover{background:#217bbd}
+input,textarea{max-width:95%}.hidden{display:none}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap:anywhere}
+.small{font-size:12px;color:#bdd0ea}.error{color:#ffb2b2}.ok{color:#9bedc4}
+.grid{display:flex;flex-wrap:wrap;gap:8px}.grid>*{flex:1 1 170px}
+</style></head><body><h1>NEXUS PLAY <small>Administração</small></h1>
+<p class="small">Gerencie apenas conteúdos cuja distribuição você está autorizado a realizar.</p>
+<section id="login"><h2>Entrar como administrador</h2>
+<form id="loginForm"><input id="username" autocomplete="username" placeholder="Usuário" required>
+<input id="password" type="password" autocomplete="current-password" placeholder="Senha" required>
+<button>Entrar</button></form></section>
+<div id="dashboard" class="hidden">
+<button id="logout">Sair</button><section><h2>Resumo</h2><p id="summary"></p></section>
+<section><h2>Adicionar conteúdo autorizado</h2><form id="contentForm">
+<div class="grid"><input name="title" placeholder="Título" maxlength="200" required>
+<select name="kind"><option value="live">TV ao vivo</option><option value="movie">Filme</option><option value="series">Série</option><option value="anime">Anime</option></select>
+<input name="stream_url" placeholder="URL de transmissão HTTPS" type="url"></div>
+<textarea name="synopsis" placeholder="Sinopse" maxlength="2000" rows="3"></textarea>
+<label><input name="published" type="checkbox"> Publicar agora</label>
+<button>Adicionar</button></form>
+<div style="overflow-x:auto"><table><thead><tr><th>Título</th><th>Tipo</th><th>Publicado</th><th>Transmissão</th><th>Ação</th></tr></thead><tbody id="contents"></tbody></table></div></section>
+<section><h2>Adicionar usuário</h2><form id="userForm">
+<div class="grid"><input name="username" placeholder="Login do usuário" maxlength="80" required>
+<input name="password" type="password" placeholder="Senha (mín. 12 caracteres)" minlength="12" required>
+<label>Válido até <input name="expires_at" type="date"></label></div>
+<button>Criar usuário</button></form>
+<div style="overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Status</th><th>Validade</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table></div></section>
+</div><p id="notice" role="status" aria-live="polite"></p><script src="/admin.js" defer></script></body></html>
