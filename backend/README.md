@@ -92,3 +92,10 @@ Ao despublicar um conteúdo, novas reproduções são bloqueadas e as sessões
 ativas desse conteúdo são removidas do banco. Um player que já recebeu a URL
 ainda poderá continuar a transmitir se a origem não tiver proteção própria.
 URLs inseridas pelo painel de edição devem usar HTTPS; usar apenas fontes autorizadas.
+
+## Monitoramento de saúde da API
+
+- `GET /health`: confirma que o processo HTTP está ativo, sem consultar o banco.
+- `GET /ready`: consulta PostgreSQL e retorna `200 {"ready":true}` se o serviço estiver pronto ou `503 {"ready":false}` se não conseguir acessar o banco.
+
+O Docker Compose utiliza `/ready` no healthcheck do contêiner da API, para indicar falhas de conexão com o banco. Não são expostos detalhes nem credenciais da conexão nas respostas.
