@@ -86,3 +86,6 @@ Esta etapa **não publica nada na internet** e não configura cobrança. O backe
 - A interface usa `/api` via proxy Nginx, então não depende de configurar CORS no navegador local para funcionar.
 - O banco e a API ficam somente na rede interna do Docker. O acesso ao painel é limitado ao loopback local; isso **não é uma publicação na internet**.
 - Consulte o passo a passo completo em `TESTAR-PAINEL-LOCAL.md`. O GitHub Actions valida a configuração e sobe o ambiente com credenciais de CI exclusivamente para testes.
+
+## Conexão PostgreSQL sem URL no ambiente Docker
+O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` e `PGPORT` diretamente à API. Isso evita falhas quando a senha local contém caracteres como `@`, `:` ou `/`. A variável `DATABASE_URL` continua disponível e tem prioridade quando configurada em uma hospedagem gerenciada.

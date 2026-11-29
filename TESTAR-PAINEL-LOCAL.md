@@ -8,11 +8,12 @@ Docker Desktop / Docker Compose instalados. Certifique-se de que a porta 8080 es
 
 1. Na raiz do repositório, copie `.env.staging.example` para `.env`.
 2. Substitua **todas** as credenciais de exemplo. Crie `JWT_SECRET` aleatório com pelo menos 32 caracteres e senha do administrador de no mínimo 12 caracteres. Nunca envie `.env` ao Git.
-3. Execute `docker compose -f compose.staging.yml up -d --build`.
-4. Na primeira execução, crie a conta administrativa **uma única vez**:
+3. A senha PostgreSQL pode conter caracteres especiais: ela passa para o driver via `PGPASSWORD`, não em uma URL.
+4. Execute `docker compose -f compose.staging.yml up -d --build`.
+5. Na primeira execução, crie a conta administrativa **uma única vez**:
    `docker compose -f compose.staging.yml exec api node src/seed-admin.mjs`.
-5. Abra `http://127.0.0.1:8080`, entre com `ADMIN_USERNAME` e `ADMIN_PASSWORD` e cadastre um cliente de teste.
-6. Consulte `http://127.0.0.1:8080/api/health/ready` e confirme `{"ready":true}`.
+6. Abra `http://127.0.0.1:8080`, entre com `ADMIN_USERNAME` e `ADMIN_PASSWORD` e cadastre um cliente de teste.
+7. Consulte `http://127.0.0.1:8080/api/health/ready` e confirme `{"ready":true}`.
 
 ### Operações úteis
 - Ver logs: `docker compose -f compose.staging.yml logs -f api`.
