@@ -40,7 +40,7 @@ td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap
 <p class="small">Somente ações confirmadas por um administrador. Nenhum pagamento é criado nesta operação.</p>
 <div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Dias</th><th>Validade anterior</th><th>Nova validade</th><th>Referência</th></tr></thead><tbody id="renewals"></tbody></table></div>
 </section>
-<section id="finance"><h2>Pagamentos manuais</h2>
+<section id="finance"><h2>Pagamentos manuais</h2><p class="small">Indicadores e exportação consideram os últimos 500 registros retornados pela API.</p>
 <p class="small">Registros administrativos: não há cobrança automática, integração com bancos ou renovação de acesso após pagamento.</p>
 <form id="paymentForm">
 <div class="grid">
@@ -53,14 +53,14 @@ td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap
 </div>
 <button>Registrar pagamento</button>
 </form>
-<div class="toolbar"><label>Filtrar pagamentos <select id="paymentFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Pendentes</option></select></label><input id="paymentSearch" placeholder="Pesquisar cliente ou referência" aria-label="Pesquisar pagamentos"></div><div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th><th>Referência</th><th>Data</th><th>Ação</th></tr></thead><tbody id="payments"></tbody></table></div>
+<div class="toolbar"><label>Filtrar pagamentos <select id="paymentFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Pendentes</option></select></label><input id="paymentSearch" placeholder="Pesquisar cliente ou referência" aria-label="Pesquisar pagamentos"><button type="button" id="exportPayments">Exportar pagamentos (CSV)</button></div><div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th><th>Referência</th><th>Data</th><th>Ação</th></tr></thead><tbody id="payments"></tbody></table></div>
 </section>
 <section id="clients"><h2>Adicionar usuário</h2><form id="userForm">
 <div class="grid"><input name="username" placeholder="Login do usuário" maxlength="80" required>
 <input name="password" type="password" placeholder="Senha (mín. 12 caracteres)" minlength="12" required>
 <label>Válido até <input name="expires_at" type="date"></label></div>
 <button>Criar usuário</button></form>
-<div class="toolbar"><input id="clientSearch" placeholder="Pesquisar cliente" aria-label="Pesquisar clientes"><label>Status <select id="clientFilter"><option value="all">Todos</option><option value="active">Ativos</option><option value="expiring">Vencem em 7 dias</option><option value="expired">Vencidos</option><option value="inactive">Inativos</option></select></label></div><div style="overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Status</th><th>Validade</th><th>Plano</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table></div></section>
+<div class="toolbar"><input id="clientSearch" placeholder="Pesquisar cliente" aria-label="Pesquisar clientes"><label>Status <select id="clientFilter"><option value="all">Todos</option><option value="active">Ativos</option><option value="expiring">Vencem em 7 dias</option><option value="expired">Vencidos</option><option value="inactive">Inativos</option></select></label><button type="button" id="exportClients">Exportar clientes (CSV)</button></div><div style="overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Status</th><th>Validade</th><th>Plano</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table></div></section>
 </div>
 <dialog id="passwordDialog" aria-labelledby="passwordDialogTitle">
   <form id="passwordResetForm">
