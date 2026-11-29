@@ -1,5 +1,6 @@
 let token = null;
 let resetTarget = null;
+let lastDashboardData = null;
 const el=id=>document.getElementById(id);
 function notice(message,error=false){el('notice').textContent=message;el('notice').className=error?'error':'ok';}
 async function api(path,options={}){
@@ -19,6 +20,7 @@ async function refresh(){
     api('/admin/payments'),api('/admin/renewals')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
+  lastDashboardData={users,payments};
   const clients=users.filter(u=>u.role==='viewer');
   const now=Date.now(),week=now+7*86400000;
   const expiredClients=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)<=now).length;
@@ -338,3 +340,37 @@ for(const id of ['clientSearch','clientFilter','paymentSearch','paymentFilter'])
     if(token)refresh().catch(e=>notice(e.message,true));
   });
 }
+
+function csvCell(value){
+  const text=String(value??'');
+  // Prevent spreadsheet applications interpreting values as formulas.
+  const safe=/^[\s]*[=+@-]/.test(text)?"'"+text:text;
+  return '"'+safe.replaceAll('"','""')+'"';
+}
+function downloadCsv(filename,headers,rows){
+  const content='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(';')).join('\r\n');
+  const blob=new Blob([content],{type:'text/csv;charset=utf-8'});
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  link.href=url;link.download=filename;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+el('exportClients').addEventListener('click',()=>{
+  if(!token||!lastDashboardData)return;
+  const rows=lastDashboardData.users.filter(u=>u.role==='viewer').map(u=>[
+    u.username,u.plan_name||'',u.active?'Sim':'Não',u.expires_at||'',u.created_at||''
+  ]);
+  downloadCsv('nexus-clientes.csv',['Cliente','Plano','Ativo','Vencimento UTC','Cadastro UTC'],rows);
+  notice('Exportação de clientes criada neste navegador');
+});
+el('exportPayments').addEventListener('click',()=>{
+  if(!token||!lastDashboardData)return;
+  const rows=lastDashboardData.payments.map(p=>[
+    p.username,p.plan_name||'',String(p.amount_cents),p.method,p.status,
+    p.reference,p.created_at,p.paid_at||'',p.note||''
+  ]);
+  downloadCsv('nexus-pagamentos.csv',
+    ['Cliente','Plano','Valor em centavos','Forma','Status','Referência','Cadastro UTC','Pagamento UTC','Observação'],rows);
+  notice('Exportação dos últimos 500 pagamentos criada neste navegador');
+});
