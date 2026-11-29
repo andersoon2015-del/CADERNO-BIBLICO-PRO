@@ -173,8 +173,8 @@ Para o Compose de produção, rode a migração usando um cliente PostgreSQL
 com acesso controlado e faça backup antes. O script inicial `schema.sql`
 **não** reaplica modificações automaticamente em volumes já criados.
 
-Recomendações para comercialização: substitua o uso de `prompt()` no painel
-por formulário protegido que evite expor a senha na tela; implemente
+Recomendações para comercialização: o painel usa formulário com campo de
+senha oculto e confirmação; implemente
 segurança contra ataques de força bruta distribuídos, autenticação
 multifator para administradores, auditoria de alterações e proteção
 efetiva na origem dos vídeos. O token revogado bloqueia novas chamadas
