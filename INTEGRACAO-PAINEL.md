@@ -45,3 +45,8 @@ A rota `http://localhost:4000/health` verifica se a API está de pé.
 - Importação não busca arquivos na internet e rejeita declarações DOCTYPE / ENTITY.
 - Migração `004_epg.sql`, aplicar com `npm run db:migrate`.
 - **Pendente:** exibir EPG na interface nativa Android TV, atualização automática programada e guia completo em grade.
+
+## Gerenciamento de conteúdos
+- O painel permite **editar título, tipo e sinopse** no mesmo espaço, e **publicar/ocultar** conteúdos cadastrados.
+- Ocultar remove o conteúdo do catálogo publicado sem apagá-lo do banco; URLs de mídia não são retornadas nos resultados administrativos.
+- Integração testada pelo arquivo `backend/test/content-admin-api.test.mjs` usando a API local do GitHub Actions.

@@ -73,6 +73,26 @@ app.post('/admin/contents',auth,allowed,admin,wrap(async(req,res)=>{
  const x=contentSchema.safeParse(req.body);if(!x.success)return res.status(400).json({error:'Dados inválidos'});
  const {rows}=await db.query('INSERT INTO contents(title,kind,synopsis,stream_url,published) VALUES($1,$2,$3,$4,$5) RETURNING id,title,kind,published',[x.data.title,x.data.kind,x.data.synopsis,x.data.stream_url??null,x.data.published]);res.status(201).json(rows[0]);
 }));
+const contentPatchSchema=z.object({
+ title:z.string().min(1).max(250).optional(),
+ kind:z.enum(['live','movie','series','anime']).optional(),
+ synopsis:z.string().max(4000).optional(),
+ published:z.boolean().optional(),
+ stream_url:z.string().url().max(3000).nullable().optional()
+}).strict().refine(x=>Object.keys(x).length>0);
+app.patch('/admin/contents/:id',auth,allowed,admin,wrap(async(req,res)=>{
+ const id=z.string().uuid().safeParse(req.params.id);
+ const parsed=contentPatchSchema.safeParse(req.body);
+ if(!id.success||!parsed.success)return res.status(400).json({error:'Dados do conteúdo inválidos'});
+ const x=parsed.data;
+ const update=await db.query(
+  "UPDATE contents SET title=COALESCE($2,title),kind=COALESCE($3,kind),synopsis=COALESCE($4,synopsis),published=COALESCE($5,published),stream_url=CASE WHEN $6 THEN $7 ELSE stream_url END WHERE id=$1 RETURNING id,title,kind,synopsis,published,created_at",
+  [id.data,x.title??null,x.kind??null,x.synopsis??null,x.published??null,
+   Object.prototype.hasOwnProperty.call(x,'stream_url'),x.stream_url??null]
+ );
+ if(!update.rows.length)return res.status(404).json({error:'Conteúdo não encontrado'});
+ res.json(update.rows[0]);
+}));
 app.use(createPlaybackRouter({db,auth,allowed,admin,wrap}));
 app.use(createImportsRouter({db,auth,allowed,admin,wrap}));
 app.use(createEpgRouter({db,auth,allowed,admin,wrap}));

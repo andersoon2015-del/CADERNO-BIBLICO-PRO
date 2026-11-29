@@ -29,7 +29,32 @@ renew.onclick=async()=>{
 };
 cell.append(renew);tr.append(cell);$('clientRows').append(tr)})}
 if(id==='epg'){await loadGuide();}
-if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{const p=document.createElement('p');p.textContent=c.title+' · '+c.kind+' · '+(c.published?'Publicado':'Rascunho');$('contentRows').append(p)})}}
+if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{
+ const item=document.createElement('div');item.style.padding='12px';
+ item.style.borderBottom='1px solid #294160';
+ const line=document.createElement('div');
+ line.textContent=c.title+' · '+c.kind+' · '+(c.published?'Publicado':'Oculto');
+ item.append(line);
+ const toggle=document.createElement('button');toggle.className='secondary';
+ toggle.textContent=c.published?'Ocultar':'Publicar';
+ toggle.onclick=async()=>{
+  try{
+   await request('/admin/contents/'+encodeURIComponent(c.id),{method:'PATCH',body:JSON.stringify({published:!c.published})});
+   notify(c.published?'Conteúdo ocultado':'Conteúdo publicado');await load('contents');
+  }catch(e){notify(e.message);}
+ };
+ const edit=document.createElement('button');edit.className='secondary';
+ edit.style.marginLeft='8px';edit.textContent='Editar';
+ edit.onclick=()=>{
+  $('editContentId').value=c.id;
+  $('editContentTitle').value=c.title;
+  $('editContentKind').value=c.kind;
+  $('editContentSynopsis').value=c.synopsis||'';
+  $('editContentForm').classList.remove('hidden');
+  $('editContentTitle').focus();
+ };
+ item.append(toggle,edit);$('contentRows').append(item);
+})}}
 $('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await request('/auth/login',{method:'POST',body:JSON.stringify({username:$('user').value,password:$('pass').value})});if(r.role!=='admin')throw Error('Conta sem acesso administrativo');token=r.token;sessionStorage.setItem('nexus_admin_token',token);$('pass').value='';screen(true);switchView('dashboard')}catch(err){alert(err.message)}};
 $('logout').onclick=()=>{sessionStorage.removeItem('nexus_admin_token');token='';screen(false)};
 $('refresh').onclick=()=>switchView('dashboard');
@@ -148,3 +173,24 @@ async function loadGuide(){
  if(!r.length){const p=document.createElement('p');p.textContent='Nenhum canal de TV publicado.';box.append(p);}
 }
 $('epgRefresh').onclick=()=>loadGuide().catch(e=>notify(e.message));
+
+$('cancelContentEdit').onclick=()=>{
+ $('editContentForm').reset();
+ $('editContentForm').classList.add('hidden');
+};
+$('editContentForm').onsubmit=async event=>{
+ event.preventDefault();
+ const id=$('editContentId').value;
+ try {
+  await request('/admin/contents/'+encodeURIComponent(id),{
+   method:'PATCH',body:JSON.stringify({
+    title:$('editContentTitle').value,
+    kind:$('editContentKind').value,
+    synopsis:$('editContentSynopsis').value
+   })
+  });
+  $('editContentForm').classList.add('hidden');
+  notify('Conteúdo atualizado');
+  await load('contents');
+ }catch(error){notify(error.message);}
+};
