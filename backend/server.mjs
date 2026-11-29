@@ -173,7 +173,7 @@ async function handler(req,res){
     await requireUser(req,true);const p=await body(req);
     if(!validString(p.title,200)||!allowedKinds.has(p.kind)||typeof p.published!=='boolean')fail(400,'Título, tipo ou publicação inválidos');
     if(p.synopsis!=null && (typeof p.synopsis!=='string'||p.synopsis.length>2000))fail(400,'Sinopse inválida');
-    if(p.stream_url!=null && p.stream_url!=='' && (typeof p.stream_url!=='string'||p.stream_url.length>2000||!/^(https?:)\/\//.test(p.stream_url)))fail(400,'URL de transmissão inválida');
+    if(p.stream_url!=null && p.stream_url!=='' && (typeof p.stream_url!=='string'||p.stream_url.length>2000||!/^https:\/\//i.test(p.stream_url)))fail(400,'URL de transmissão inválida');
     const id=randomUUID();
     await pool.query('INSERT INTO content(id,title,kind,synopsis,stream_url,published) VALUES($1,$2,$3,$4,$5,$6)',
       [id,p.title.trim(),p.kind,p.synopsis||'',p.stream_url||null,p.published]);
@@ -320,7 +320,7 @@ async function handler(req,res){
   }
   if(pathname==='/admin/users'&&method==='POST'){
     await requireUser(req,true);const p=await body(req);
-    if(!validString(p.username,80)||typeof p.password!=='string')fail(400,'Usuário e senha obrigatórios');
+    if(!validString(p.username,80)||typeof p.password!=='string'||p.password.length<12||p.password.length>256)fail(400,'Usuário inválido ou senha fora do intervalo de 12 a 256 caracteres');
     const hash=hashPassword(p.password);
     const expires=p.expires_at==null||p.expires_at===''?null:new Date(p.expires_at);
     if(expires&&Number.isNaN(expires.getTime()))fail(400,'Validade inválida');
