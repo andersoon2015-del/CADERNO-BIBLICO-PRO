@@ -104,6 +104,32 @@ app.patch('/admin/clients/:id',auth,allowed,admin,wrap(async(req,res)=>{
  const {rows}=await db.query("UPDATE app_users SET status=COALESCE($2,status),expires_at=CASE WHEN $3 THEN $4::timestamptz ELSE expires_at END WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",[req.params.id,x.data.status??null,Object.hasOwn(x.data,'expires_at'),x.data.expires_at??null]);
  if(!rows[0])return res.status(404).json({error:'Cliente não encontrado'});res.json(rows[0]);
 }));
+const renewalSchema=z.object({days:z.number().int().min(1).max(365)}).strict();
+app.post('/admin/clients/:id/renew',auth,allowed,admin,wrap(async(req,res)=>{
+ const id=z.string().uuid().safeParse(req.params.id);
+ const body=renewalSchema.safeParse(req.body);
+ if(!id.success||!body.success)return res.status(400).json({error:'Informe um cliente e prazo de 1 a 365 dias'});
+ const conn=await db.connect();
+ try{
+  await conn.query('BEGIN');
+  const result=await conn.query(
+   "UPDATE app_users SET expires_at=GREATEST(COALESCE(expires_at,now()),now())+($2::int * interval '1 day'),status='active' WHERE id=$1 AND role='client' RETURNING id,username,status,expires_at",
+   [id.data,body.data.days]
+  );
+  if(!result.rowCount){await conn.query('ROLLBACK');return res.status(404).json({error:'Cliente não encontrado'});}
+  await conn.query('INSERT INTO subscription_events(client_id,actor_id,days,expires_at) VALUES($1,$2,$3,$4)',
+   [id.data,req.user.sub,body.data.days,result.rows[0].expires_at]);
+  await conn.query('COMMIT');
+  res.json(result.rows[0]);
+ }catch(error){await conn.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{conn.release();}
+}));
+app.get('/admin/subscriptions/audit',auth,allowed,admin,wrap(async(_req,res)=>{
+ const {rows}=await db.query(
+  'SELECT e.id,e.client_id,c.username AS client_name,a.username AS actor,e.days,e.expires_at,e.created_at FROM subscription_events e JOIN app_users c ON c.id=e.client_id JOIN app_users a ON a.id=e.actor_id ORDER BY e.created_at DESC,e.id DESC LIMIT 200'
+ );
+ res.json(rows);
+}));
 const passwordResetSchema=z.object({password:z.string().min(12).max(200)}).strict();
 app.post('/admin/clients/:id/reset-password',auth,allowed,admin,wrap(async(req,res)=>{
  const id=z.string().uuid().safeParse(req.params.id);

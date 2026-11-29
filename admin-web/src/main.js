@@ -17,12 +17,9 @@ renew.className='secondary';renew.textContent='Renovar +30 dias';
 renew.style.marginLeft='8px';
 renew.onclick=async()=>{
   try{
-    const now=Date.now();
-    const last=u.expires_at?new Date(u.expires_at).getTime():0;
-    const start=Math.max(now,Number.isFinite(last)?last:0);
-    const expiry=new Date(start+30*86400000).toISOString();
-    await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',
-      body:JSON.stringify({expires_at:expiry,status:'active'})});
+    await request('/admin/clients/'+encodeURIComponent(u.id)+'/renew',{
+      method:'POST',body:JSON.stringify({days:30})
+    });
     notify('Assinatura renovada por mais 30 dias.');
     await load('clients');
   }catch(e){notify(e.message);}

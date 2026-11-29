@@ -107,3 +107,10 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A operação invalida as sessões anteriores via `token_version` e solicita novo login.
 - O script `seed-admin.mjs` agora só cria a conta se inexistente: executá-lo novamente não substitui a senha de uma conta existente.
 - Guarde acesso à infraestrutura: ainda não existe recuperação automatizada de acesso administrativo.
+
+## Renovação controlada da assinatura
+- O botão **Renovar +30 dias** agora chama a API `POST /admin/clients/:id/renew` em vez de calcular a data no navegador.
+- A API soma dias a partir do vencimento futuro, ou da data atual se a assinatura já venceu, e reativa a conta. Operações simultâneas são atômicas no PostgreSQL.
+- Cada renovação registra o administrador, cliente, prazo e novo vencimento na tabela `subscription_events` (`009_subscription_events.sql`).
+- `GET /admin/subscriptions/audit` expõe os últimos 200 registros **apenas para administradores**.
+- A renovação é manual, não gera cobrança bancária e não significa que um pagamento foi recebido. A alteração genérica de vencimento via PATCH ainda é uma operação diferente da renovação auditada.
