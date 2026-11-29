@@ -437,3 +437,28 @@ $('clientExport').onclick=async()=>{
  }catch(error){notify(error.message);}
  finally{button.disabled=false;}
 };
+
+$('paymentExportForm').onsubmit=async(event)=>{
+ event.preventDefault();
+ const form=$('paymentExportForm'),button=form.querySelector('button[type="submit"]');
+ const params=new URLSearchParams({status:$('paymentExportStatus').value});
+ if($('paymentExportFrom').value)params.set('from',$('paymentExportFrom').value);
+ if($('paymentExportTo').value)params.set('to',$('paymentExportTo').value);
+ button.disabled=true;
+ try{
+  const response=await fetch(API+'/admin/payments/export?'+params,{
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(!response.ok){
+   const body=await response.json().catch(()=>({}));
+   throw Error(body.error||'Não foi possível exportar cobranças');
+  }
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement('a');
+  link.href=url;link.download='nexus-play-financeiro.csv';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  notify('Relatório financeiro gerado. Valores conforme registros manuais.');
+ }catch(error){notify(error.message);}
+ finally{button.disabled=false;}
+};

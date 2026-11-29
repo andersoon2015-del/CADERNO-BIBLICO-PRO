@@ -170,3 +170,10 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - A rota `GET /admin/clients/export?q=&filter=` exige administrador. Respostas incluem `Cache-Control: private, no-store`.
 - Para evitar arquivos gigantes e esgotamento de memória, a exportação retorna erro quando o resultado excede 5.000 clientes; nesse caso refine a pesquisa.
 - Campos textuais são delimitados com aspas e valores que parecem fórmulas de planilha recebem apóstrofo inicial.
+
+## Exportação CSV do Financeiro
+- Na aba **Financeiro**, selecione situação (**todas, pendentes, pagas, canceladas ou atrasadas**) e um período opcional de vencimento para baixar o relatório em CSV.
+- `GET /admin/payments/export?status=&from=&to=` é exclusivo para administrador; considera as cobranças manuais existentes no banco, com máximo de 5.000 resultados.
+- O relatório contém cliente, valor em reais, situação, vencimento, data do pagamento registrado e observação. Não contém senhas nem credenciais de serviços externos.
+- CSV tem delimitador ponto e vírgula, BOM UTF-8 e proteção básica contra interpretação de fórmulas ao abrir em planilhas.
+- **Este relatório não comprova recebimento bancário nem realiza cobrança**: são valores marcados manualmente no painel.

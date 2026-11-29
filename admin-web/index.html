@@ -68,6 +68,18 @@
 <label>Observação<input id="paymentNote" maxlength="500" placeholder="Referência interna (opcional)"></label>
 <button>Criar cobrança manual</button>
 </form>
+<h3>Relatório de cobranças</h3>
+<p>Exporte as cobranças registradas, respeitando os filtros abaixo. Este relatório não verifica movimentações bancárias.</p>
+<form id="paymentExportForm">
+<label>Situação<select id="paymentExportStatus">
+<option value="all">Todas</option><option value="pending">Pendentes</option>
+<option value="paid">Pagas</option><option value="cancelled">Canceladas</option>
+<option value="overdue">Atrasadas</option>
+</select></label>
+<label>Vencimento de<input id="paymentExportFrom" type="date"></label>
+<label>Vencimento até<input id="paymentExportTo" type="date"></label>
+<button type="submit">Exportar relatório CSV</button>
+</form>
 <h3>Cobranças cadastradas</h3><div id="paymentRows"></div>
 <h3>Histórico de alterações</h3><p>Últimas 200 ações registradas, com administrador, cobrança e data.</p><div id="paymentAudit"></div>
 </section><section id="security" class="hidden">

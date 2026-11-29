@@ -29,6 +29,47 @@ export function createPaymentsRouter({db,auth,allowed,admin,wrap}){
    );
    res.json(rows);
  }));
+ const exportSchema=z.object({
+  status:z.enum(['all','pending','paid','cancelled','overdue']).default('all'),
+  from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+ }).strict();
+ const validDate=value=>!value||!Number.isNaN(Date.parse(value+'T00:00:00Z'));
+ const csvCell=value=>{
+  const text=String(value??'');
+  const safe=/^\s*[=+\-@]/.test(text)?"'"+text:text;
+  return '"'+safe.replaceAll('"','""')+'"';
+ };
+ router.get('/admin/payments/export',auth,allowed,admin,wrap(async(req,res)=>{
+  const parsed=exportSchema.safeParse(req.query);
+  if(!parsed.success||!validDate(parsed.data?.from)||!validDate(parsed.data?.to)||
+    (parsed.data.from&&parsed.data.to&&parsed.data.from>parsed.data.to)){
+   return res.status(400).json({error:'Filtros de cobrança inválidos'});
+  }
+  const {status,from,to}=parsed.data;
+  const clause="WHERE ($1='all' OR ($1='overdue' AND p.status='pending' AND p.due_date<current_date) OR p.status=$1)"+
+   " AND ($2::date IS NULL OR p.due_date>=$2::date)"+
+   " AND ($3::date IS NULL OR p.due_date<=$3::date)";
+  const params=[status,from??null,to??null];
+  const counter=await db.query('SELECT count(*)::int AS total FROM payments p '+clause,params);
+  if(counter.rows[0].total>5000)return res.status(409).json({error:'Mais de 5000 cobranças; filtre por período'});
+  const {rows}=await db.query(
+   'SELECT u.username,p.amount_cents,p.status,p.due_date,p.paid_at,p.note FROM payments p JOIN app_users u ON u.id=p.client_id '+
+   clause+' ORDER BY p.due_date DESC,p.id DESC LIMIT 5000',params
+  );
+  const lines=[
+   ['Cliente','Valor (R$)','Situação','Vencimento','Pagamento (UTC)','Observação'].map(csvCell).join(';'),
+   ...rows.map(p=>[
+    p.username,(p.amount_cents/100).toFixed(2).replace('.',','),p.status,
+    p.due_date instanceof Date?p.due_date.toISOString().slice(0,10):String(p.due_date).slice(0,10),
+    p.paid_at?new Date(p.paid_at).toISOString():'',p.note
+   ].map(csvCell).join(';'))
+  ];
+  res.set('Content-Type','text/csv; charset=utf-8');
+  res.set('Content-Disposition','attachment; filename="nexus-play-financeiro.csv"');
+  res.set('Cache-Control','private, no-store');
+  res.send('\uFEFF'+lines.join('\r\n')+'\r\n');
+ }));
  router.post('/admin/payments',auth,allowed,admin,wrap(async(req,res)=>{
    const parsed=creation.safeParse(req.body);
    if(!parsed.success || !Number.isFinite(Date.parse(parsed.data.due_date+'T00:00:00Z')))
