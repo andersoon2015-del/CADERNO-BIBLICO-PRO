@@ -142,6 +142,21 @@ async function refresh(){
           await refresh();notice('Plano do cliente atualizado');
         }catch(e){notice(e.message,true);}
       }));
+      td.append(btn('Renovar manualmente',async()=>{
+        const plan=plans.find(p=>p.id===u.plan_id);
+        if(!plan||!plan.active){notice('Atribua um plano ativo antes de renovar',true);return;}
+        if(!u.expires_at){notice('Defina uma validade inicial para a conta',true);return;}
+        const reference='renew-'+crypto.randomUUID();
+        const message='Renovar '+u.username+' por '+plan.duration_days+' dias do plano '+plan.name+'? Esta ação não gera cobrança nem confirma pagamento.';
+        if(!confirm(message))return;
+        try{
+          const renewal=await api('/admin/users/'+encodeURIComponent(u.id)+'/renew',{
+            method:'POST',body:JSON.stringify({reference})
+          });
+          await refresh();
+          notice('Renovação manual registrada. Nova validade: '+new Date(renewal.expires_at).toLocaleDateString('pt-BR',{timeZone:'UTC'}));
+        }catch(e){notice(e.message,true);}
+      }));
       td.append(btn('Redefinir senha',()=>{
         resetTarget={id:u.id,username:u.username};
         el('passwordResetUsername').textContent='Cliente: '+u.username;
