@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.*
+!.env.example
+*.log
+*.key
+*.pem
+*.jks
+Dockerfile
+README.md
+integration.test.mjs
+schema.sql
