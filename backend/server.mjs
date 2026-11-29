@@ -13,6 +13,29 @@ const pool=new Pool({connectionString:process.env.DATABASE_URL,
   ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:true}:undefined});
 const UUID=/^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 const allowedKinds=new Set(['live','movie','series','anime']);
+// Limite básico por endereço e usuário para mitigar tentativas repetidas de senha.
+// Em implantação com múltiplas instâncias, use um limitador compartilhado no proxy/Redis.
+const loginAttempts=new Map();
+function loginKey(req,username){
+  // Não confiar em X-Forwarded-For enviado diretamente pelo cliente.
+  return (req.socket.remoteAddress||'unknown')+':'+username.trim().toLowerCase();
+}
+function checkLoginLimit(key){
+  const now=Date.now(),item=loginAttempts.get(key);
+  if(item&&item.until>now&&item.failures>=5)fail(429,'Muitas tentativas de login. Tente novamente em 15 minutos');
+  if(item&&item.until<=now)loginAttempts.delete(key);
+}
+function recordLoginFailure(key){
+  const now=Date.now();
+  const prev=loginAttempts.get(key);
+  const failures=prev&&prev.until>now?prev.failures+1:1;
+  if(loginAttempts.size>10000){
+    for(const [k,v] of loginAttempts){if(v.until<=now)loginAttempts.delete(k);}
+    if(loginAttempts.size>10000)loginAttempts.clear();
+  }
+  loginAttempts.set(key,{failures,until:now+15*60*1000});
+}
+
 function send(res,status,data){
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
@@ -56,10 +79,16 @@ async function handler(req,res){
   if(pathname==='/auth/login'&&method==='POST'){
     const p=await body(req);
     if(!validString(p.username,80)||!validString(p.password,256))fail(400,'Credenciais inválidas');
+    const key=loginKey(req,p.username);
+    checkLoginLimit(key);
     const r=await pool.query('SELECT * FROM users WHERE username=$1',[p.username.trim()]);
     const user=r.rows[0];
-    if(!user||!verifyPassword(p.password,user.password_hash))fail(401,'Usuário ou senha inválidos');
+    if(!user||!verifyPassword(p.password,user.password_hash)){
+      recordLoginFailure(key);
+      fail(401,'Usuário ou senha inválidos');
+    }
     if(!user.active||(user.expires_at&&new Date(user.expires_at).getTime()<=Date.now()))fail(403,'Conta desativada ou vencida');
+    loginAttempts.delete(key);
     send(res,200,{token:issueToken(user,secret),role:user.role,username:user.username});return;
   }
   if(pathname==='/catalog'&&method==='GET'){
