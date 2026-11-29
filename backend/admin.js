@@ -14,8 +14,9 @@ function btn(label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 }
 async function refresh(){
-  const [summary,contents,users,plans,payments]=await Promise.all([
-    api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans'),api('/admin/payments')]);
+  const [summary,contents,users,plans,payments,renewals]=await Promise.all([
+    api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans'),
+    api('/admin/payments'),api('/admin/renewals')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
   el('contents').replaceChildren();
@@ -60,6 +61,15 @@ async function refresh(){
       catch(e){notice(e.message,true);}
     }));
     tr.append(td);el('contents').append(tr);
+  }
+  el('renewals').replaceChildren();
+  for(const r of renewals){
+    const tr=document.createElement('tr');
+    cell(tr,r.username);cell(tr,r.plan_name);cell(tr,r.duration_days);
+    cell(tr,r.previous_expiry?new Date(r.previous_expiry).toLocaleDateString('pt-BR',{timeZone:'UTC'}):'Sem data');
+    cell(tr,new Date(r.new_expiry).toLocaleDateString('pt-BR',{timeZone:'UTC'}));
+    cell(tr,r.reference);
+    el('renewals').append(tr);
   }
   const paymentUser=el('paymentUser');
   const selected=paymentUser.value;
