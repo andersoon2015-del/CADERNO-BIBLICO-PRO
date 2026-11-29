@@ -36,6 +36,21 @@ td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap
 </div><button>Criar plano</button></form>
 <div style="overflow-x:auto"><table><thead><tr><th>Plano</th><th>Preço</th><th>Duração</th><th>Status</th><th>Ação</th></tr></thead><tbody id="plans"></tbody></table></div>
 </section>
+<section><h2>Pagamentos manuais</h2>
+<p class="small">Registros administrativos: não há cobrança automática, integração com bancos ou renovação de acesso após pagamento.</p>
+<form id="paymentForm">
+<div class="grid">
+<label>Cliente <select id="paymentUser" name="user_id" required><option value="">Selecione</option></select></label>
+<label>Valor (R$) <input name="amount" type="number" min="0.01" max="1000000" step="0.01" required></label>
+<label>Forma <select name="method"><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="transfer">Transferência</option><option value="card">Cartão</option><option value="other">Outro</option></select></label>
+<label>Situação <select name="status"><option value="pending">Pendente</option><option value="paid">Pago (confirmado manualmente)</option></select></label>
+<input name="reference" placeholder="Identificador único do pagamento" minlength="6" maxlength="120" required>
+<input name="note" placeholder="Observações (opcional)" maxlength="500">
+</div>
+<button>Registrar pagamento</button>
+</form>
+<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th><th>Referência</th><th>Data</th><th>Ação</th></tr></thead><tbody id="payments"></tbody></table></div>
+</section>
 <section><h2>Adicionar usuário</h2><form id="userForm">
 <div class="grid"><input name="username" placeholder="Login do usuário" maxlength="80" required>
 <input name="password" type="password" placeholder="Senha (mín. 12 caracteres)" minlength="12" required>
