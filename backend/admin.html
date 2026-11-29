@@ -33,4 +33,18 @@ td,th{text-align:left;border-bottom:1px solid #344c68;padding:10px;overflow-wrap
 <label>Válido até <input name="expires_at" type="date"></label></div>
 <button>Criar usuário</button></form>
 <div style="overflow-x:auto"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Status</th><th>Validade</th><th>Ação</th></tr></thead><tbody id="users"></tbody></table></div></section>
-</div><p id="notice" role="status" aria-live="polite"></p><script src="/admin.js" defer></script></body></html>
+</div>
+<dialog id="passwordDialog" aria-labelledby="passwordDialogTitle">
+  <form id="passwordResetForm">
+    <h2 id="passwordDialogTitle">Redefinir senha do cliente</h2>
+    <p id="passwordResetUsername" class="small"></p>
+    <label>Nova senha <input id="resetPassword" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+    <label>Confirme a senha <input id="resetPasswordConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+    <p class="small">As sessões atuais do cliente serão encerradas.</p>
+    <div class="grid">
+      <button type="button" id="cancelPasswordReset">Cancelar</button>
+      <button type="submit">Confirmar alteração</button>
+    </div>
+  </form>
+</dialog>
+<p id="notice" role="status" aria-live="polite"></p><script src="/admin.js" defer></script></body></html>
