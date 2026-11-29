@@ -4,7 +4,7 @@
 </style></head><body>
 <header><h2>NEXUS <strong>PLAY</strong> <small>Administração</small></h2><button id="logout" class="secondary hidden">Sair</button></header>
 <main><div id="login" class="login"><h2>Acesso administrativo</h2><p>Entre com as credenciais cadastradas no servidor.</p><form id="loginForm"><label>Usuário<input id="user" autocomplete="username" required></label><label>Senha<input id="pass" type="password" autocomplete="current-password" required></label><button>Entrar</button></form></div>
-<div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button><button data-view="imports">Importações</button><button data-view="epg">Guia EPG</button><button data-view="finance">Financeiro</button></nav><div>
+<div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button><button data-view="imports">Importações</button><button data-view="epg">Guia EPG</button><button data-view="finance">Financeiro</button><button data-view="security">Minha conta</button></nav><div>
 <p id="notice" role="status"></p>
 <section id="dashboard"><h2>Resumo</h2><div class="stats" id="stats"></div><button class="secondary" id="refresh">Atualizar dados</button></section>
 <section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div>
@@ -49,5 +49,12 @@
 </form>
 <h3>Cobranças cadastradas</h3><div id="paymentRows"></div>
 <h3>Histórico de alterações</h3><p>Últimas 200 ações registradas, com administrador, cobrança e data.</p><div id="paymentAudit"></div>
+</section><section id="security" class="hidden">
+<h2>Minha conta</h2><p>Altere sua senha administrativa. Todas as sessões anteriores serão revogadas.</p>
+<form id="adminPasswordForm" autocomplete="off">
+<label>Senha atual<input id="adminCurrentPassword" type="password" autocomplete="current-password" required></label>
+<label>Nova senha<input id="adminNewPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<label>Confirme a nova senha<input id="adminConfirmPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<button type="submit">Alterar minha senha</button></form>
 </section></div></div></main>
 <script type="module" src="/src/main.js"></script></body></html>

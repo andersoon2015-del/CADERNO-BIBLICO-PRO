@@ -61,6 +61,23 @@ const allowed=wrap(async(req,res,next)=>{
  const u=rows[0];if(!u||u.status!=='active'||u.role==='client'&&(!u.expires_at||new Date(u.expires_at)<=new Date()))return res.status(403).json({error:'Assinatura inativa'});
  req.user.role=u.role;next();
 });
+const ownPasswordSchema=z.object({current_password:z.string().min(1),new_password:z.string().min(12).max(200)}).strict();
+app.post('/auth/change-password',auth,allowed,limiter,wrap(async(req,res)=>{
+ const input=ownPasswordSchema.safeParse(req.body);
+ if(!input.success)return res.status(400).json({error:'Informe a senha atual e nova senha de 12 a 200 caracteres'});
+ const {current_password,new_password}=input.data;
+ if(current_password===new_password)return res.status(400).json({error:'A nova senha deve ser diferente'});
+ const {rows}=await db.query('SELECT password_hash FROM app_users WHERE id=$1',[req.user.sub]);
+ if(!rows[0]||!await bcrypt.compare(current_password,rows[0].password_hash))
+  return res.status(403).json({error:'Senha atual incorreta'});
+ const hash=await bcrypt.hash(new_password,12);
+ const result=await db.query(
+  'UPDATE app_users SET password_hash=$2,token_version=token_version+1 WHERE id=$1 AND password_hash=$3 RETURNING id',
+  [req.user.sub,hash,rows[0].password_hash]
+ );
+ if(!result.rowCount)return res.status(409).json({error:'Senha alterada em outra sessão; entre novamente'});
+ res.json({ok:true,requires_login:true});
+}));
 app.get('/catalog',auth,allowed,wrap(async(req,res)=>{
  const {rows}=await db.query('SELECT id,title,kind,synopsis,logo_url,group_name,(stream_url IS NOT NULL AND stream_url <> \'\') AS has_stream FROM contents WHERE published=true ORDER BY created_at DESC LIMIT 1000');
  res.json(rows);

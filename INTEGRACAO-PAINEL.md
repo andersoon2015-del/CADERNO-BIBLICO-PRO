@@ -101,3 +101,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - Migração `008_session_revocation.sql`: adiciona `token_version`. Cada alteração de senha aumenta a versão, invalidando JWTs anteriores desse cliente na próxima requisição.
 - O painel não mostra nem armazena a senha em texto depois do envio; o backend guarda hash bcrypt.
 - Clientes precisam entrar novamente após uma troca de senha. Este fluxo ainda não inclui recuperação automática por email, segundo fator, nem auditoria específica de redefinição.
+
+## Senha da conta administrativa
+- Em **Minha conta**, o administrador pode trocar a própria senha, informando a senha atual e confirmando a nova.
+- A operação invalida as sessões anteriores via `token_version` e solicita novo login.
+- O script `seed-admin.mjs` agora só cria a conta se inexistente: executá-lo novamente não substitui a senha de uma conta existente.
+- Guarde acesso à infraestrutura: ainda não existe recuperação automatizada de acesso administrativo.
