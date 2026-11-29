@@ -11,7 +11,19 @@
 <p id="subscriptionAttentionStats" aria-live="polite"></p>
 <div id="subscriptionAttentionRows" aria-live="polite"></div>
 </section>
-<section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3><div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><div id="sessionArea" aria-live="polite"></div>
+<section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3>
+<form id="clientSearchForm" autocomplete="off">
+<label>Buscar cliente<input id="clientSearchQuery" maxlength="80" placeholder="Digite o nome de usuário"></label>
+<label>Situação<select id="clientSearchFilter">
+<option value="all">Todos</option><option value="active">Ativos com assinatura válida</option>
+<option value="blocked">Bloqueados</option><option value="expired">Vencidos</option>
+<option value="soon">Vencem nos próximos 7 dias</option>
+</select></label>
+<button type="submit">Pesquisar</button>
+<button type="button" class="secondary" id="clientSearchClear">Limpar filtros</button>
+</form>
+<p id="clientSearchCount" role="status"></p>
+<div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><p><button type="button" class="secondary" id="clientPrevious">Anterior</button> <span id="clientPageCount"></span> <button type="button" class="secondary" id="clientNext">Próxima</button></p><div id="sessionArea" aria-live="polite"></div>
 <h3>Histórico de renovações</h3>
 <p>Últimas 200 renovações manuais realizadas no painel.</p>
 <button id="refreshSubscriptionAudit" type="button" class="secondary">Atualizar histórico</button>

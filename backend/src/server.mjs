@@ -100,6 +100,28 @@ app.get('/admin/subscriptions/attention',auth,allowed,admin,wrap(async(_req,res)
  ]);
  res.json({summary:totals.rows[0],clients:list.rows,limit:100,window_days:7});
 }));
+const clientSearchSchema=z.object({
+ q:z.string().max(80).default(''),
+ filter:z.enum(['all','active','blocked','expired','soon']).default('all'),
+ limit:z.coerce.number().int().min(1).max(100).default(30),
+ offset:z.coerce.number().int().min(0).max(100000).default(0)
+}).strict();
+app.get('/admin/clients/search',auth,allowed,admin,wrap(async(req,res)=>{
+ const parsed=clientSearchSchema.safeParse(req.query);
+ if(!parsed.success)return res.status(400).json({error:'Filtros de clientes inválidos'});
+ const {q,filter,limit,offset}=parsed.data;
+ const where=String.raw`WHERE role='client' AND ($1='' OR strpos(lower(username),lower($1))>0)
+  AND ($2='all'
+   OR ($2='active' AND status='active' AND expires_at>now())
+   OR ($2='blocked' AND status='blocked')
+   OR ($2='expired' AND status='active' AND expires_at<=now())
+   OR ($2='soon' AND status='active' AND expires_at>now() AND expires_at<=now()+interval '7 days'))`;
+ const [count,items]=await Promise.all([
+  db.query('SELECT count(*)::int AS total FROM app_users '+where,[q,filter]),
+  db.query('SELECT id,username,status,expires_at,created_at FROM app_users '+where+' ORDER BY created_at DESC,id DESC LIMIT $3 OFFSET $4',[q,filter,limit,offset])
+ ]);
+ res.json({items:items.rows,total:count.rows[0].total,limit,offset});
+}));
 app.get('/admin/clients',auth,allowed,admin,wrap(async(_req,res)=>{
  const {rows}=await db.query("SELECT id,username,status,expires_at,created_at FROM app_users WHERE role='client' ORDER BY created_at DESC LIMIT 500");res.json(rows);
 }));

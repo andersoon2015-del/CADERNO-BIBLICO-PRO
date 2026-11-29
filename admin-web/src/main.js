@@ -5,6 +5,8 @@ async function request(path,opts={}){const r=await fetch(API+path,{...opts,heade
 function screen(on){$('app').classList.toggle('hidden',!on);$('login').classList.toggle('hidden',on);$('logout').classList.toggle('hidden',!on)}
 function td(row,text){const cell=document.createElement('td');cell.textContent=text??'—';row.append(cell);return cell;}
 function switchView(id){['dashboard','clients','contents','imports','epg','finance','security'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
+let clientPage=0;
+const clientPageSize=30;
 async function load(id){if(id==='dashboard'){const [d,attention]=await Promise.all([request('/admin/dashboard'),request('/admin/subscriptions/attention')]);$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)});
  const attentionStats=$('subscriptionAttentionStats');
  attentionStats.textContent='Vencidos: '+attention.summary.expired_count+
@@ -24,7 +26,29 @@ async function load(id){if(id==='dashboard'){const [d,attention]=await Promise.a
   const note=document.createElement('p');note.textContent='Mostrando os primeiros 100 registros. Consulte Clientes para a lista completa.';area.append(note);
  }
 }
-if(id==='clients'){await loadSubscriptionAudit();const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
+if(id==='clients'){
+ await loadSubscriptionAudit();
+ const params=new URLSearchParams({
+  q:$('clientSearchQuery').value.trim(),
+  filter:$('clientSearchFilter').value,
+  limit:String(clientPageSize),
+  offset:String(clientPage*clientPageSize)
+ });
+ const result=await request('/admin/clients/search?'+params.toString());
+ const totalPages=Math.max(1,Math.ceil(result.total/clientPageSize));
+ if(clientPage>=totalPages){clientPage=totalPages-1;return load('clients');}
+ $('clientSearchCount').textContent='Clientes encontrados: '+result.total;
+ $('clientPageCount').textContent='Página '+(clientPage+1)+' de '+totalPages;
+ $('clientPrevious').disabled=clientPage===0;
+ $('clientNext').disabled=clientPage+1>=totalPages;
+ const list=result.items;
+ $('clientRows').replaceChildren();
+ if(!list.length){
+  const tr=document.createElement('tr');
+  const empty=td(tr,'Nenhum cliente encontrado');empty.colSpan=4;
+  $('clientRows').append(tr);
+ }
+ list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
 const sessions=document.createElement('button');
 sessions.className='secondary';sessions.textContent='Ver telas';
 sessions.style.marginLeft='8px';
@@ -366,3 +390,24 @@ async function loadSubscriptionAudit(){
  }
 }
 $('refreshSubscriptionAudit').onclick=()=>loadSubscriptionAudit().catch(e=>notify(e.message));
+
+$('clientSearchForm').onsubmit=event=>{
+ event.preventDefault();
+ clientPage=0;
+ load('clients').catch(error=>notify(error.message));
+};
+$('clientSearchClear').onclick=()=>{
+ $('clientSearchForm').reset();
+ clientPage=0;
+ load('clients').catch(error=>notify(error.message));
+};
+$('clientPrevious').onclick=()=>{
+ if(clientPage<=0)return;
+ clientPage--;
+ load('clients').catch(error=>notify(error.message));
+};
+$('clientNext').onclick=()=>{
+ if($('clientNext').disabled)return;
+ clientPage++;
+ load('clients').catch(error=>notify(error.message));
+};

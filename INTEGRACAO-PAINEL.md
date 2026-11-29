@@ -157,3 +157,9 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 - O heartbeat verifica que o conteúdo ainda está publicado; o Android fecha o player ao receber falha de autorização no próximo heartbeat (normalmente em até 30 segundos, conforme conexão).
 - Reexibir o conteúdo não ressuscita sessões antigas: o cliente precisa iniciar uma nova reprodução.
 - **Limitação:** a API não revoga a URL original entregue a um player ou aplicativo externo. Isso exige infraestrutura licenciada de mídia com controle na origem e URLs temporárias.
+
+## Busca, filtros e páginas na lista de clientes
+- Em **Clientes**, há busca literal por nome de usuário (sem interpretar `%` ou `_` como curingas), filtros **Todos, Ativos, Bloqueados, Vencidos e Vencem em 7 dias** e navegação entre páginas de 30 clientes.
+- Endpoint administrativo `GET /admin/clients/search?q=&filter=&limit=&offset=` com limite máximo de 100 resultados por requisição; responde `{items,total,limit,offset}`.
+- O endpoint legado `GET /admin/clients` permanece inalterado para compatibilidade com outros controles do painel.
+- A busca considera clientes válidos como `active` e com assinatura no futuro; clientes ativos sem vencimento não entram em `active`, mas continuam visíveis em `all`.
