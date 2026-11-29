@@ -61,6 +61,20 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
     expectStatus(before,200);
     assert.ok(!before.data.some(c=>c.id===id));
 
+    const rejected=await api('/admin/content/'+id,{
+      method:'PATCH',token:viewerToken,body:{published:true}
+    });
+    expectStatus(rejected,403);
+    expectStatus(await api('/admin/content/'+id,{
+      method:'PATCH',token:adminToken,body:{stream_url:'http://insecure.example/live'}
+    }),400);
+    expectStatus(await api('/admin/content/'+id,{
+      method:'PATCH',token:adminToken,body:{title:'Canal editado',synopsis:'Atualização administrativa'}
+    }),200);
+    const edited=await api('/admin/content',{token:adminToken});
+    expectStatus(edited,200);
+    assert.ok(edited.data.some(c=>c.id===id&&c.title==='Canal editado'));
+
     const noDraft=await api('/playback/start',{method:'POST',token:viewerToken,
       body:{content_id:id,device_id:'ci-device'}});
     expectStatus(noDraft,404);
@@ -73,6 +87,16 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
     expectStatus(published,201);
     const publishedId=published.data.id;
     try{
+      expectStatus(await api('/admin/content/'+publishedId,{
+        method:'PATCH',token:adminToken,body:{published:false}
+      }),200);
+      const hidden=await api('/catalog',{token:viewerToken});
+      expectStatus(hidden,200);
+      assert.ok(!hidden.data.some(c=>c.id===publishedId));
+      expectStatus(await api('/admin/content/'+publishedId,{
+        method:'PATCH',token:adminToken,body:{published:true}
+      }),200);
+
       const catalog=await api('/catalog',{token:viewerToken});
       expectStatus(catalog,200);
       assert.ok(catalog.data.some(c=>c.id===publishedId&&c.has_stream));
