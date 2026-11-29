@@ -13,7 +13,7 @@ export function verifyPassword(password,stored) {
 }
 function base64(x){return Buffer.from(JSON.stringify(x)).toString('base64url');}
 export function issueToken(user,secret) {
-  const payload = base64({sub:user.id,role:user.role,exp:Math.floor(Date.now()/1000)+8*3600});
+  const payload = base64({sub:user.id,role:user.role,ver:user.token_version,exp:Math.floor(Date.now()/1000)+8*3600});
   const signature = createHmac('sha256',secret).update(payload).digest('base64url');
   return payload+'.'+signature;
 }
