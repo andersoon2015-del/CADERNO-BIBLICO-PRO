@@ -27,3 +27,7 @@ Docker Desktop / Docker Compose instalados. Certifique-se de que a porta 8080 es
 - Essa configuração **não** torna o APK conectado à API; para celular físico será necessário um servidor HTTPS e gerar um APK com `api_base_url`.
 - Não exponha `8080` diretamente à internet. Para hospedagem pública, use TLS, domínio, backups e revisão de segurança. Não há pagamento automático.
 - Use somente conteúdo autorizado para distribuição.
+
+### Backup do banco
+- No Linux/macOS: `bash scripts/backup-staging.sh` salva um arquivo `.dump` em `backups/` (não enviado ao Git).
+- Consulte `BACKUP-BANCO.md` antes de restaurar. O teste descrito não modifica o banco existente.

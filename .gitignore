@@ -11,3 +11,6 @@ dist/
 **/build/
 .gradle/
 **/.gradle/
+backups/
+*.dump
+*.dump.partial
