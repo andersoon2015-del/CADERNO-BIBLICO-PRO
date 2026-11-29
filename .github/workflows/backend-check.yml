@@ -71,6 +71,10 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/002_plans.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/002_plans.sql
+      - name: Validar migração do histórico financeiro
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/003_manual_payments.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/003_manual_payments.sql
       - name: Verificar backup e restauração com cliente PostgreSQL 16
         run: |
           bash -n backend/backup-db.sh
