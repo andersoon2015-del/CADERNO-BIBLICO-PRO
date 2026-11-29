@@ -28,8 +28,9 @@ test('exportação CSV de clientes respeita filtros e protege contra fórmulas',
  assert.equal(exportResult.status,200);
  assert.match(exportResult.headers.get('content-type'),/text\/csv/);
  assert.match(exportResult.headers.get('cache-control'),/no-store/);
- const csv=await exportResult.text();
- assert.ok(csv.startsWith('\uFEFF'));
+ const bytes=new Uint8Array(await exportResult.arrayBuffer());
+ assert.deepEqual(Array.from(bytes.slice(0,3)),[239,187,191]);
+ const csv=new TextDecoder().decode(bytes);
  assert.ok(csv.includes('"'+name+'";"active";'));
  assert.equal(csv.trim().split('\r\n').length,2);
  const blockedExport=await call('/admin/clients/export?'+new URLSearchParams({q:name,filter:'blocked'}),admin);
