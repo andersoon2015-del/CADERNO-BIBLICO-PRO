@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -43,7 +45,7 @@ dependencies {
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
         val configuredApi = providers.gradleProperty("nexusApiBaseUrl").orNull
-        val parsedApi = runCatching { java.net.URI(configuredApi ?: "") }.getOrNull()
+        val parsedApi = runCatching { URI(configuredApi ?: "") }.getOrNull()
         require(
             parsedApi != null &&
             parsedApi.scheme.equals("https", ignoreCase = true) &&
