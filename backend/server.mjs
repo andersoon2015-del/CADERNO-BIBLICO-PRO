@@ -222,6 +222,24 @@ async function handler(req,res){
       [randomUUID(),p.username.trim(),hash,expires]);
     send(res,201,{ok:true});return;
   }
+  const expiryMatch=/^\/admin\/users\/([^/]+)\/expiry$/.exec(pathname);
+  if(expiryMatch&&method==='POST'){
+    await requireUser(req,true);
+    const id=uuid(expiryMatch[1]);
+    const p=await body(req);
+    if(!Object.hasOwn(p,'expires_at') ||
+       (p.expires_at!==null && (typeof p.expires_at!=='string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(p.expires_at) ||
+        !Number.isFinite(Date.parse(p.expires_at)))))fail(400,'Validade inválida');
+    const result=await pool.query(
+      "UPDATE users SET expires_at=$1 WHERE id=$2 AND role='viewer' RETURNING id",
+      [p.expires_at,id]
+    );
+    if(!result.rowCount)fail(404,'Cliente não encontrado');
+    if(p.expires_at!==null&&Date.parse(p.expires_at)<=Date.now())
+      await pool.query('DELETE FROM playback_sessions WHERE user_id=$1',[id]);
+    send(res,200,{ok:true});return;
+  }
   const userMatch=/^\/admin\/users\/([^/]+)\/status$/.exec(pathname);
   if(userMatch&&method==='POST'){
     const admin=await requireUser(req,true);const id=uuid(userMatch[1]),p=await body(req);
