@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),notify=t=>{$('notice').textContent=t};
 async function request(path,opts={}){const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...opts.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Erro '+r.status);return data;}
 function screen(on){$('app').classList.toggle('hidden',!on);$('login').classList.toggle('hidden',on);$('logout').classList.toggle('hidden',!on)}
 function td(row,text){const cell=document.createElement('td');cell.textContent=text??'—';row.append(cell);return cell;}
-function switchView(id){['dashboard','clients','contents','imports','epg'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
+function switchView(id){['dashboard','clients','contents','imports','epg','finance'].forEach(x=>$(x).classList.toggle('hidden',x!==id));notify('');load(id).catch(e=>notify(e.message))}
 async function load(id){if(id==='dashboard'){const d=await request('/admin/dashboard');$('stats').replaceChildren();[['Clientes ativos',d.clients.active],['Vencidos',d.clients.expired],['Bloqueados',d.clients.blocked],['Conteúdos',d.contents.total],['Publicados',d.contents.published]].forEach(([name,count])=>{const x=document.createElement('div');x.className='stat';const n=document.createElement('small');n.textContent=name;x.textContent=count??0;x.append(n);$('stats').append(x)})}
 if(id==='clients'){const list=await request('/admin/clients');$('clientRows').replaceChildren();list.forEach(u=>{const tr=document.createElement('tr');td(tr,u.username);td(tr,u.status);td(tr,u.expires_at?new Date(u.expires_at).toLocaleDateString('pt-BR'):'Sem vencimento');const cell=document.createElement('td');const btn=document.createElement('button');btn.className='secondary';btn.textContent=u.status==='active'?'Bloquear':'Desbloquear';btn.onclick=async()=>{try{await request('/admin/clients/'+encodeURIComponent(u.id),{method:'PATCH',body:JSON.stringify({status:u.status==='active'?'blocked':'active'})});await load('clients')}catch(e){notify(e.message)}};cell.append(btn);
 const sessions=document.createElement('button');
@@ -29,6 +29,7 @@ renew.onclick=async()=>{
 };
 cell.append(renew);tr.append(cell);$('clientRows').append(tr)})}
 if(id==='epg'){await loadGuide();}
+if(id==='finance'){await loadPayments();}
 if(id==='contents'){const list=await request('/admin/contents');$('contentRows').replaceChildren();list.forEach(c=>{
  const item=document.createElement('div');item.style.padding='12px';
  item.style.borderBottom='1px solid #294160';
@@ -192,5 +193,73 @@ $('editContentForm').onsubmit=async event=>{
   $('editContentForm').classList.add('hidden');
   notify('Conteúdo atualizado');
   await load('contents');
+ }catch(error){notify(error.message);}
+};
+
+function money(cents){
+ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
+  .format(Number(cents)/100);
+}
+async function loadPayments(){
+ const [summary,bills,clients]=await Promise.all([
+  request('/admin/payments/summary'),
+  request('/admin/payments'),
+  request('/admin/clients')
+ ]);
+ const stats=$('paymentStats');stats.replaceChildren();
+ const labels=[
+  ['Pendentes',summary.pending_count],
+  ['Em aberto',money(summary.pending_cents)],
+  ['Recebidos registrados',money(summary.paid_cents)],
+  ['Atrasados',summary.overdue_count]
+ ];
+ for(const [name,value] of labels){
+  const box=document.createElement('div');box.className='stat';
+  const small=document.createElement('small');small.textContent=name;
+  box.textContent=value;box.append(small);stats.append(box);
+ }
+ const current=$('paymentClient').value,select=$('paymentClient');
+ select.replaceChildren();
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecione';select.append(placeholder);
+ for(const c of clients){
+  const option=document.createElement('option');option.value=c.id;option.textContent=c.username;
+  select.append(option);
+ }
+ if(clients.some(c=>c.id===current))select.value=current;
+ const area=$('paymentRows');area.replaceChildren();
+ if(!bills.length){const p=document.createElement('p');p.textContent='Nenhuma cobrança registrada';area.append(p);}
+ for(const bill of bills){
+  const row=document.createElement('div');row.style.padding='12px';row.style.borderBottom='1px solid #294160';
+  const due=String(bill.due_date).slice(0,10).split('-').reverse().join('/');
+  const label=document.createElement('div');
+  label.textContent=bill.client_name+' · '+money(bill.amount_cents)+' · Vence '+due+' · '+bill.status;
+  row.append(label);
+  if(bill.status==='pending'){
+   const pay=document.createElement('button');pay.textContent='Marcar como pago';
+   const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.className='secondary';cancel.style.marginLeft='8px';
+   async function finish(status){
+    if(!confirm(status==='paid'?'Confirmar pagamento recebido?':'Cancelar esta cobrança?'))return;
+    try{
+     await request('/admin/payments/'+encodeURIComponent(bill.id),{method:'PATCH',body:JSON.stringify({status})});
+     await loadPayments();notify('Cobrança atualizada');
+    }catch(e){notify(e.message);}
+   }
+   pay.onclick=()=>finish('paid');cancel.onclick=()=>finish('cancelled');
+   row.append(pay,cancel);
+  }
+  area.append(row);
+ }
+}
+$('paymentForm').onsubmit=async e=>{
+ e.preventDefault();
+ const amount=Math.round(Number($('paymentAmount').value)*100);
+ if(!Number.isSafeInteger(amount)||amount<=0){notify('Informe um valor válido');return;}
+ try{
+  await request('/admin/payments',{method:'POST',body:JSON.stringify({
+   client_id:$('paymentClient').value,amount_cents:amount,
+   due_date:$('paymentDue').value,note:$('paymentNote').value
+  })});
+  $('paymentAmount').value='';$('paymentNote').value='';
+  await loadPayments();notify('Cobrança manual cadastrada');
  }catch(error){notify(error.message);}
 };

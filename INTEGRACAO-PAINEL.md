@@ -72,3 +72,11 @@ Esta etapa **não publica nada na internet** e não configura cobrança. O backe
 8. Só então compile o APK com o campo `api_base_url` do GitHub Actions apontando para essa API HTTPS.
 
 **Antes do uso comercial:** configurar domínio e TLS, backups e restauração de PostgreSQL, monitoramento, segurança de streams e revisão de autenticação. A geração de APK e os testes de CI não substituem testes em aparelhos físicos.
+
+## Financeiro manual (primeira versão)
+- A seção **Financeiro** permite registrar uma cobrança vinculada a um cliente, valor em centavos no PostgreSQL e data de vencimento.
+- O administrador pode marcar a cobrança pendente como **paga** ou **cancelada**. Não é possível confirmar o mesmo pagamento duas vezes.
+- O resumo mostra pendências, valores registrados e vencimentos passados. **Não há transações reais, integração Pix, banco ou gateway de pagamento nesta etapa.**
+- Pagamento marcado como pago **não renova a assinatura automaticamente**; a renovação é uma ação separada do administrador, para evitar liberações indevidas.
+- Migração: `backend/sql/006_payments.sql`. Execute `npm run db:migrate` no ambiente de testes antes de iniciar a API.
+- O GitHub Actions testa criação, consulta, confirmação, autorização de administrador e ausência de renovação automática.
