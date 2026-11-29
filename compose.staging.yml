@@ -1,0 +1,55 @@
+# Ambiente de testes local; não exponha a porta 8080 sem HTTPS.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: nexus_play
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - nexus_staging_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus_play"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      PGHOST: postgres
+      PGUSER: nexus
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      PGDATABASE: nexus_play
+      PGPORT: "5432"
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Defina ADMIN_USERNAME no .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no .env}
+      ADMIN_ORIGIN: http://localhost:8080
+      PORT: "4000"
+    command: ["sh", "-c", "node src/migrate.mjs && node src/server.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ./admin-web
+      args:
+        VITE_API_BASE_URL: /api
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  nexus_staging_db:

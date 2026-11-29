@@ -1,0 +1,120 @@
+name: Validar painel e API
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'admin-web/**'
+      - 'compose.staging.yml'
+      - '.env.staging.example'
+      - '.github/workflows/painel-api-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus-test-only
+          POSTGRES_DB: nexus_play
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus -d nexus_play"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nexus:nexus-test-only@localhost:5432/nexus_play
+      JWT_SECRET: this-is-a-test-key-with-more-than-32-characters
+      ADMIN_USERNAME: teste_admin
+      ADMIN_PASSWORD: senha-temporaria-para-o-ci
+      ADMIN_ORIGIN: http://localhost:5173
+      PORT: '4000'
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar backend
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Validar sintaxe e política de reprodução
+        working-directory: backend
+        run: |
+          node --check src/server.mjs
+          node --check src/playback.mjs
+          node --test test/*.test.mjs
+      - name: Criar tabelas e administrador
+        working-directory: backend
+        run: |
+          npm run db:migrate
+          npm run seed:admin
+      - name: Testar resposta da API
+        working-directory: backend
+        run: |
+          node src/server.mjs &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:4000/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Testar API com clientes e favoritos
+        working-directory: backend
+        env:
+          NEXUS_TEST_BASE_URL: http://localhost:4000
+        run: node --test test/favorites-api.test.mjs test/content-admin-api.test.mjs test/payments-api.test.mjs test/reset-password-api.test.mjs test/subscription-renew-api.test.mjs test/subscription-attention-api.test.mjs test/client-block-api.test.mjs test/readiness-api.test.mjs test/playback-device-api.test.mjs test/playback-stop-all-api.test.mjs test/content-unpublish-api.test.mjs test/client-search-api.test.mjs test/client-export-api.test.mjs test/payment-export-api.test.mjs test/payment-monthly-api.test.mjs test/payment-trend-api.test.mjs
+      - name: Validar disponibilidade do banco pela API
+        run: |
+          curl --fail --silent http://localhost:4000/health/ready
+      - name: Compilar imagem Docker da API
+        run: docker build -t nexus-play-api:ci ./backend
+      - name: Compilar painel web
+        working-directory: admin-web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Validar regras de segurança da configuração
+        run: node --test backend/test/deployment-config.test.mjs
+      - name: Validar modelo HTTPS sem publicar serviços
+        env:
+          POSTGRES_PASSWORD: test-only-database-pass
+          JWT_SECRET: test-only-long-random-secret-with-32-characters
+          ADMIN_USERNAME: test_admin
+          ADMIN_PASSWORD: test-only-long-admin-password
+          NEXUS_DOMAIN: nexus.example.org
+          TLS_CONTACT_EMAIL: certs@example.org
+        run: |
+          docker compose -f compose.production.yml config --quiet
+          docker run --rm \
+            -e NEXUS_DOMAIN -e TLS_CONTACT_EMAIL \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.9-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Testar painel e API juntos via Docker Compose
+        env:
+          POSTGRES_PASSWORD: integration-only-test-pass
+          JWT_SECRET: ci-only-random-secret-with-at-least-32-characters
+          ADMIN_USERNAME: docker_admin
+          ADMIN_PASSWORD: integration-strong-test-password
+        run: |
+          docker compose -f compose.staging.yml config --quiet
+          docker compose -f compose.staging.yml up -d --build --wait
+          docker compose -f compose.staging.yml exec -T api node src/seed-admin.mjs
+          curl --fail --silent http://127.0.0.1:8080/ | grep -q "Nexus Play"
+          curl --fail --silent http://127.0.0.1:8080/api/health/ready | grep -q '"ready":true'
+          NEXUS_STAGING_BASE_URL=http://127.0.0.1:8080 node --test backend/test/staging-proxy.test.mjs
+          NEXUS_TEST_BASE_URL=http://127.0.0.1:8080/api node --test backend/test/staging-journey.test.mjs
+          NEXUS_TEST_BASE_URL=http://127.0.0.1:8080/api node --test backend/test/admin-password-api.test.mjs
+      - name: Limpar ambiente de integração
+        if: always()
+        env:
+          POSTGRES_PASSWORD: integration-only-test-pass
+          JWT_SECRET: ci-only-random-secret-with-at-least-32-characters
+          ADMIN_USERNAME: docker_admin
+          ADMIN_PASSWORD: integration-strong-test-password
+        run: docker compose -f compose.staging.yml down --volumes --remove-orphans

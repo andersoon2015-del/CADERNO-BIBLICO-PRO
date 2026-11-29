@@ -1,0 +1,105 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexus Play | Administração</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#eef4ff;background:#081326}*{box-sizing:border-box}body{margin:0}header{background:#10213d;padding:20px 32px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #274164}strong{color:#7db8ff}main{max-width:1150px;margin:26px auto;padding:0 20px}.hidden{display:none!important}.login{max-width:440px;margin:10vh auto;padding:28px;background:#122442;border:1px solid #2c4b75;border-radius:22px}.layout{display:grid;grid-template-columns:210px 1fr;gap:24px}nav{display:flex;flex-direction:column;gap:10px}button,input,select{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #39577a}input,select{background:#101e35;color:#fff;width:100%;margin:5px 0 12px}button{color:#fff;background:#1d5ac0;cursor:pointer}button:hover{background:#286ddd}button.secondary{background:#233e66}nav button{text-align:left}section{background:#10213a;border:1px solid #253c60;border-radius:16px;padding:24px;margin-bottom:18px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.stat{background:#1a3154;padding:18px;border-radius:13px;font-size:24px}.stat small{display:block;font-size:13px;color:#a8bedb}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #294160}#notice{min-height:1.3rem;color:#ffcf82}form{max-width:570px}@media(max-width:720px){.layout{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap}.stats{grid-template-columns:1fr}header{padding:16px}}
+</style></head><body>
+<header><h2>NEXUS <strong>PLAY</strong> <small>Administração</small></h2><button id="logout" class="secondary hidden">Sair</button></header>
+<main><div id="login" class="login"><h2>Acesso administrativo</h2><p>Entre com as credenciais cadastradas no servidor.</p><form id="loginForm"><label>Usuário<input id="user" autocomplete="username" required></label><label>Senha<input id="pass" type="password" autocomplete="current-password" required></label><button>Entrar</button></form></div>
+<div id="app" class="layout hidden"><nav><button data-view="dashboard">Resumo</button><button data-view="clients">Clientes</button><button data-view="contents">Conteúdos</button><button data-view="imports">Importações</button><button data-view="epg">Guia EPG</button><button data-view="finance">Financeiro</button><button data-view="security">Minha conta</button></nav><div>
+<p id="notice" role="status"></p>
+<section id="dashboard"><h2>Resumo</h2><div class="stats" id="stats"></div><button class="secondary" id="refresh">Atualizar dados</button>
+<h3>Assinaturas que precisam de atenção</h3>
+<p id="subscriptionAttentionStats" aria-live="polite"></p>
+<div id="subscriptionAttentionRows" aria-live="polite"></div>
+</section>
+<section id="clients" class="hidden"><h2>Clientes</h2><form id="clientForm"><input name="username" placeholder="Login do cliente" minlength="3" required><input name="password" type="password" minlength="8" placeholder="Senha temporária" required><label>Vencimento<input name="expires_at" type="datetime-local" required></label><button>Cadastrar cliente</button></form><h3>Clientes cadastrados</h3>
+<form id="clientSearchForm" autocomplete="off">
+<label>Buscar cliente<input id="clientSearchQuery" maxlength="80" placeholder="Digite o nome de usuário"></label>
+<label>Situação<select id="clientSearchFilter">
+<option value="all">Todos</option><option value="active">Ativos com assinatura válida</option>
+<option value="blocked">Bloqueados</option><option value="expired">Vencidos</option>
+<option value="soon">Vencem nos próximos 7 dias</option>
+</select></label>
+<button type="submit">Pesquisar</button>
+<button type="button" class="secondary" id="clientSearchClear">Limpar filtros</button>
+<button type="button" class="secondary" id="clientExport">Exportar relatório CSV</button>
+</form>
+<p id="clientSearchCount" role="status"></p>
+<div style="overflow:auto"><table><thead><tr><th>Login</th><th>Situação</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div><p><button type="button" class="secondary" id="clientPrevious">Anterior</button> <span id="clientPageCount"></span> <button type="button" class="secondary" id="clientNext">Próxima</button></p><div id="sessionArea" aria-live="polite"></div>
+<h3>Histórico de renovações</h3>
+<p>Últimas 200 renovações manuais realizadas no painel.</p>
+<button id="refreshSubscriptionAudit" type="button" class="secondary">Atualizar histórico</button>
+<div id="subscriptionAudit" aria-live="polite"></div>
+<form id="resetClientPasswordForm" class="hidden" autocomplete="off">
+<h3>Redefinir senha do cliente</h3><p id="resetClientLabel"></p>
+<input type="hidden" id="resetClientId">
+<label>Nova senha temporária<input id="resetClientPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<p>Ao salvar, os acessos anteriores do cliente serão invalidados. Envie a nova senha por um canal seguro.</p>
+<button type="submit">Alterar senha</button>
+<button type="button" id="cancelResetClientPassword" class="secondary">Cancelar</button>
+</form></section>
+<section id="contents" class="hidden"><h2>Conteúdos</h2><form id="contentForm"><input name="title" placeholder="Nome do conteúdo" required><select name="kind"><option value="live">TV ao vivo</option><option value="movie">Filme</option><option value="series">Série</option><option value="anime">Anime</option></select><input name="synopsis" placeholder="Sinopse (opcional)"><input name="stream_url" placeholder="URL de mídia autorizada (opcional)"><label><input type="checkbox" name="published" style="width:auto"> Publicar agora</label><p><button>Cadastrar conteúdo</button></p></form><h3>Catálogo</h3><p>Use Editar para alterar os dados nesta página, sem abrir janelas extras. Ocultar retira o item do catálogo dos clientes, mas preserva seu cadastro.</p><div id="contentRows"></div>
+<form id="editContentForm" class="hidden">
+<h3>Editar conteúdo</h3>
+<input type="hidden" id="editContentId">
+<label>Título<input id="editContentTitle" required maxlength="250"></label>
+<label>Tipo<select id="editContentKind"><option value="live">TV ao vivo</option><option value="movie">Filme</option><option value="series">Série</option><option value="anime">Anime</option></select></label>
+<label>Sinopse<input id="editContentSynopsis" maxlength="4000"></label>
+<p><button type="submit">Salvar edição</button> <button type="button" class="secondary" id="cancelContentEdit">Cancelar</button></p>
+</form>
+</section>
+<section id="imports" class="hidden">
+<h2>Importar lista M3U</h2>
+<p>Confira antes de importar. Nada será publicado sem sua confirmação.</p>
+<form id="importForm">
+<label>Arquivo M3U (até 1 MB)<input id="m3uFile" type="file" accept=".m3u,.txt"></label>
+<label>Ou cole a lista abaixo<textarea id="m3uText" rows="7" placeholder="#EXTM3U" style="width:100%;padding:12px;background:#101e35;color:white;border:1px solid #39577a;border-radius:10px"></textarea></label>
+<label>Itens sem categoria identificável<select id="m3uFallback"><option value="skip">Não importar sem revisar</option><option value="live">TV ao vivo</option><option value="movie">Filmes</option><option value="series">Séries</option><option value="anime">Animes</option></select></label>
+<label><input id="m3uPublish" type="checkbox" style="width:auto"> Publicar imediatamente os itens importados</label>
+<p><button id="m3uPreview" type="button">Ver prévia</button> <button id="m3uCommit" type="submit" disabled>Confirmar importação</button></p>
+</form>
+<div id="m3uResults" aria-live="polite"></div>
+</section><section id="epg" class="hidden"><h2>Guia de programação (EPG)</h2><p>Importe um arquivo XMLTV compatível com os identificadores tvg-id dos canais. Sem programação válida, o guia mostrará indisponível.</p><form id="epgForm"><label>Arquivo XMLTV (.xml até 1 MB)<input type="file" id="epgFile" accept=".xml,text/xml,application/xml"></label><label>Ou cole o XMLTV<textarea id="epgText" rows="6" placeholder="<tv>...</tv>" style="width:100%;padding:12px;background:#101e35;color:white;border:1px solid #39577a;border-radius:10px"></textarea></label><p><button type="button" id="epgPreview">Ver prévia</button> <button type="submit" id="epgCommit" disabled>Confirmar programação</button> <button type="button" class="secondary" id="epgRefresh">Ver guia dos canais</button></p></form><div id="epgResult" aria-live="polite"></div><h3>Programação dos canais publicados</h3><div id="epgGuide"></div></section><section id="finance" class="hidden">
+<h2>Financeiro</h2><p>Gerencie cobranças manuais. Marcar como pago não movimenta dinheiro nem renova a assinatura automaticamente.</p>
+<div class="stats" id="paymentStats"></div>
+<h3>Resumo mensal por vencimento</h3>
+<p>Valores correspondentes às cobranças com vencimento no mês escolhido. Pagos são registros manuais, não extrato bancário.</p>
+<form id="paymentMonthlyForm">
+<label>Mês de vencimento<input id="paymentMonthlyMonth" type="month" required></label>
+<button type="submit">Consultar mês</button>
+</form>
+<div class="stats" id="paymentMonthlyStats" aria-live="polite"></div>
+<h3>Evolução dos seis meses</h3>
+<p>Comparação por mês de vencimento. Atrasados estão incluídos nos pendentes.</p>
+<div style="overflow:auto"><table>
+<thead><tr><th>Mês</th><th>Pagos registrados</th><th>Pendentes</th><th>Atrasados</th></tr></thead>
+<tbody id="paymentTrendRows"></tbody></table></div>
+<form id="paymentForm">
+<label>Cliente<select id="paymentClient" required><option value="">Selecione</option></select></label>
+<label>Valor em reais<input id="paymentAmount" type="number" min="0.01" max="1000000" step="0.01" required></label>
+<label>Vencimento<input id="paymentDue" type="date" required></label>
+<label>Observação<input id="paymentNote" maxlength="500" placeholder="Referência interna (opcional)"></label>
+<button>Criar cobrança manual</button>
+</form>
+<h3>Relatório de cobranças</h3>
+<p>Exporte as cobranças registradas, respeitando os filtros abaixo. Este relatório não verifica movimentações bancárias.</p>
+<form id="paymentExportForm">
+<label>Situação<select id="paymentExportStatus">
+<option value="all">Todas</option><option value="pending">Pendentes</option>
+<option value="paid">Pagas</option><option value="cancelled">Canceladas</option>
+<option value="overdue">Atrasadas</option>
+</select></label>
+<label>Vencimento de<input id="paymentExportFrom" type="date"></label>
+<label>Vencimento até<input id="paymentExportTo" type="date"></label>
+<button type="submit">Exportar relatório CSV</button>
+</form>
+<h3>Cobranças cadastradas</h3><div id="paymentRows"></div>
+<h3>Histórico de alterações</h3><p>Últimas 200 ações registradas, com administrador, cobrança e data.</p><div id="paymentAudit"></div>
+</section><section id="security" class="hidden">
+<h2>Minha conta</h2><p>Altere sua senha administrativa. Todas as sessões anteriores serão revogadas.</p>
+<form id="adminPasswordForm" autocomplete="off">
+<label>Senha atual<input id="adminCurrentPassword" type="password" autocomplete="current-password" required></label>
+<label>Nova senha<input id="adminNewPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<label>Confirme a nova senha<input id="adminConfirmPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+<button type="submit">Alterar minha senha</button></form>
+</section></div></div></main>
+<script type="module" src="/src/main.js"></script></body></html>

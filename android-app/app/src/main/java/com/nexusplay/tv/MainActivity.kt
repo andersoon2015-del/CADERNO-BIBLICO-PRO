@@ -53,6 +53,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
+import java.time.Duration
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private val background = Color(0xFF08101F)
 private val accent = Color(0xFF4B9EFF)
@@ -63,11 +67,13 @@ data class Entry(
     val title: String,
     val kind: String,
     val synopsis: String,
-    val hasStream: Boolean
+    val hasStream: Boolean,
+    val logoUrl: String? = null,
+    val groupName: String = ""
 )
 
 // API calls must not run on the main thread. The caller uses Dispatchers.IO.
-private fun request(path: String, body: JSONObject? = null, token: String? = null): String {
+internal fun request(path: String, body: JSONObject? = null, token: String? = null): String {
     val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
@@ -118,6 +124,7 @@ private fun NexusPlayApp() {
     var isLoggingIn by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var subscriptionLabel by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<Entry>>(emptyList()) }
     var category by remember { mutableStateOf("home") }
     var favoriteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -148,7 +155,9 @@ private fun NexusPlayApp() {
                 val obj = array.getJSONObject(index)
                 Entry(
                     obj.optString("id"), obj.optString("title"), obj.optString("kind"),
-                    obj.optString("synopsis"), obj.optBoolean("has_stream", false)
+                    obj.optString("synopsis"), obj.optBoolean("has_stream", false),
+                    obj.optString("logo_url").takeIf { it.isNotBlank() && it != "null" },
+                    obj.optString("group_name")
                 )
             }
             errorMessage = ""
@@ -187,12 +196,13 @@ private fun NexusPlayApp() {
     if (token != null && category == "home") {
         CinemaHome(onSelect = { selected ->
             when (selected) {
-                "profile" -> { token = null; demoMode = false; entries = emptyList(); category = "home"; errorMessage = "" }
+                "profile" -> { token = null; demoMode = false; entries = emptyList(); category = "home"; errorMessage = ""; subscriptionLabel = "" }
                 "history", "search", "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
                 "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
                 else -> { category = selected; catalogQuery = ""; errorMessage = "" }
             }
-        }, notice = if (demoMode) "MODO DEMONSTRAÇÃO • Sem transmissão real" else errorMessage)
+        }, notice = if (demoMode) "MODO DEMONSTRAÇÃO • Sem transmissão real" else errorMessage,
+           subscription = if (demoMode) "" else subscriptionLabel)
         return
     }
 
@@ -211,6 +221,7 @@ private fun NexusPlayApp() {
                 entries = demoEntries
                 category = "home"
                 errorMessage = ""
+                subscriptionLabel = ""
             }
         )
         LaunchedEffect(isLoggingIn) {
@@ -219,7 +230,9 @@ private fun NexusPlayApp() {
                 val credentials = JSONObject().put("username", username).put("password", password)
                 val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
                 demoMode = false
-                token = JSONObject(data).getString("token")
+                val authData = JSONObject(data)
+                token = authData.getString("token")
+                subscriptionLabel = subscriptionText(authData.optString("expires_at"))
                 password = ""
                 errorMessage = ""
             } catch (e: Exception) {
@@ -229,11 +242,23 @@ private fun NexusPlayApp() {
         return
     }
 
+    if (token != null && category == "live") {
+        LiveReceiver(
+            entries = entries.filter { it.kind == "live" },
+            token = token!!,
+            demoMode = demoMode,
+            deviceId = deviceId,
+            onHome = { category = "home" },
+            onReload = { catalogRefresh++ }
+        )
+        return
+    }
+
     Column(Modifier.fillMaxSize().background(background).padding(28.dp)) {
         run {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("NEXUS PLAY", color = accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); category = "home" }) { Text("Sair") }
+                OutlinedButton(onClick = { playing = null; token = null; demoMode = false; entries = emptyList(); category = "home"; subscriptionLabel = "" }) { Text("Sair") }
             }
             Spacer(Modifier.height(18.dp))
             run {
@@ -300,6 +325,18 @@ private fun NexusPlayApp() {
             Text(errorMessage, color = Color(0xFFFF9797))
         }
     }
+}
+
+private fun subscriptionText(raw: String?): String {
+    if (raw.isNullOrBlank() || raw == "null") return ""
+    return try {
+        val expiry = Instant.parse(raw)
+        val days = ((Duration.between(Instant.now(), expiry).seconds + 86399) / 86400)
+            .coerceAtLeast(0)
+        val date = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            .withZone(ZoneId.systemDefault()).format(expiry)
+        "Assinatura até $date  •  $days dia(s) restantes"
+    } catch (_: Exception) { "" }
 }
 
 private val demoEntries = listOf(
@@ -415,7 +452,7 @@ private val homeActions = listOf(
 )
 
 @Composable
-private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
+private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "", subscription: String = "") {
     val firstFocus = remember { FocusRequester() }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(Color(0xFF020914)),
@@ -432,6 +469,20 @@ private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )
+            if (subscription.isNotBlank()) {
+                Text(
+                    subscription,
+                    modifier = Modifier
+                        .offset(x = frameWidth * .08f, y = frameHeight * .259f)
+                        .width(frameWidth * .84f)
+                        .background(Color(0xD4091A33), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
             homeActions.forEachIndexed { index, action ->
                 var focused by remember { mutableStateOf(false) }
                 Box(
@@ -468,7 +519,7 @@ private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
 }
 
 @Composable
-private fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: () -> Unit) {
+internal fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var sessionId by remember(entry.id) { mutableStateOf<String?>(null) }
     var approvedUrl by remember(entry.id) { mutableStateOf<String?>(null) }
