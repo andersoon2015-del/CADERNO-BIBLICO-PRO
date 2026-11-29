@@ -1,0 +1,71 @@
+# Nexus Play - inicializacao local no Windows com Docker Desktop.
+# Execute no PowerShell: powershell -ExecutionPolicy Bypass -File .\start-local.ps1
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+function New-RandomHex([int]$bytes) {
+  $data = New-Object byte[] $bytes
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($data) } finally { $rng.Dispose() }
+  return [System.BitConverter]::ToString($data).Replace('-', '').ToLowerInvariant()
+}
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+  throw 'Docker Desktop nao encontrado. Instale e abra Docker Desktop antes de executar.'
+}
+docker info 1>$null 2>$null
+if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop nao esta iniciado.' }
+
+if (-not (Test-Path '.env')) {
+  $pgPass=New-RandomHex 24
+  $jwt=New-RandomHex 48
+  @(
+    "POSTGRES_PASSWORD=$pgPass"
+    "DATABASE_URL=postgres://nexus:$pgPass@db:5432/nexus"
+    "NEXUS_JWT_SECRET=$jwt"
+  ) | Set-Content -Path '.env' -Encoding ascii -NoNewline:$false
+  Write-Host 'Arquivo .env criado com segredos aleatorios.'
+} else {
+  Write-Host 'Utilizando .env ja existente; nenhum segredo sera substituido.'
+}
+
+Write-Host 'Iniciando banco e API local...'
+docker compose -f compose.yaml up -d --build
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao iniciar Docker Compose.' }
+
+foreach ($migration in @('001_token_version.sql','002_plans.sql','003_manual_payments.sql','004_manual_renewals.sql')) {
+  $sql=Join-Path (Join-Path $PSScriptRoot 'migrations') $migration
+  Get-Content -Raw -Path $sql | docker compose -f compose.yaml exec -T db psql -U nexus -d nexus -v ON_ERROR_STOP=1
+  if ($LASTEXITCODE -ne 0) { throw "Falha na migracao: $migration" }
+}
+
+$adminUsername=Read-Host 'Login do administrador (padrao: admin)'
+if ([string]::IsNullOrWhiteSpace($adminUsername)) { $adminUsername='admin' }
+$securePassword=Read-Host 'Defina uma senha administrativa (12+ caracteres)' -AsSecureString
+$ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try { $password=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+if ($password.Length -lt 12) { throw 'A senha precisa ter pelo menos 12 caracteres.' }
+$env:NEXUS_ADMIN_USERNAME=$adminUsername
+$env:NEXUS_ADMIN_PASSWORD=$password
+try {
+  docker compose -f compose.yaml run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar administrador.' }
+} finally {
+  Remove-Item Env:NEXUS_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:NEXUS_ADMIN_USERNAME -ErrorAction SilentlyContinue
+  $password=$null
+}
+
+$ready=$false
+for ($i=0; $i -lt 20; $i++) {
+  try {
+    $r=Invoke-RestMethod -Uri 'http://127.0.0.1:4000/ready' -TimeoutSec 3
+    if ($r.ready -eq $true) { $ready=$true; break }
+  } catch { Start-Sleep -Seconds 2 }
+}
+if (-not $ready) { throw 'API nao ficou pronta. Confira: docker compose logs api' }
+Write-Host ''
+Write-Host 'NEXUS PLAY LOCAL ATIVO' -ForegroundColor Green
+Write-Host 'Painel: http://localhost:4000/admin'
+Write-Host "Usuario: $adminUsername"
+Write-Host 'Senha: a que voce acabou de escolher.'
+Write-Host 'Para parar: docker compose down'
