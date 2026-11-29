@@ -20,6 +20,9 @@ const expectStatus=(result,status)=>assert.equal(result.status,status,JSON.strin
 test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',async()=>{
   const health=await api('/health');
   expectStatus(health,200);
+  const readiness=await api('/ready');
+  expectStatus(readiness,200);
+  assert.deepEqual(readiness.data,{ready:true});
 
   const unauthorized=await api('/catalog');
   expectStatus(unauthorized,401);
