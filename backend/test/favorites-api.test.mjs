@@ -20,7 +20,7 @@ test('favoritos são privados, persistem e obedecem ao bloqueio', async()=>{
  const client=await req('/admin/clients',adminToken,'POST',{username,password:'testing-password-1234',expires_at:expiresAt});
  assert.equal(client.status,201);
  const newMedia=await req('/admin/contents',adminToken,'POST',{
-  title:'Canal CI',kind:'live',synopsis:'Canal de teste',stream_url:'https://example.org/test.m3u8',published:true
+  title:'Canal CI',kind:'live',synopsis:'Canal de teste',stream_url:'https://example.org/'+username+'/test.m3u8',published:true
  });
  assert.equal(newMedia.status,201);
  const contentId=newMedia.body.id;
