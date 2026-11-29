@@ -49,6 +49,39 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
   expectStatus(login,200);
   const viewerToken=login.data.token;
 
+  const plansDenied=await api('/admin/plans',{token:viewerToken});
+  expectStatus(plansDenied,403);
+  const invalidPlan=await api('/admin/plans',{method:'POST',token:adminToken,
+    body:{name:'Invalido',price_cents:-5,duration_days:0}});
+  expectStatus(invalidPlan,400);
+  const createdPlan=await api('/admin/plans',{method:'POST',token:adminToken,
+    body:{name:'Plano CI '+Date.now(),price_cents:2990,duration_days:30}});
+  expectStatus(createdPlan,201);
+  const planId=createdPlan.data.id;
+  const plans=await api('/admin/plans',{token:adminToken});
+  expectStatus(plans,200);
+  assert.ok(plans.data.some(p=>p.id===planId&&p.price_cents===2990&&p.duration_days===30));
+
+  expectStatus(await api('/admin/users/'+userRecord.id+'/plan',{
+    method:'POST',token:viewerToken,body:{plan_id:planId}
+  }),403);
+  expectStatus(await api('/admin/users/'+userRecord.id+'/plan',{
+    method:'POST',token:adminToken,body:{plan_id:planId}
+  }),200);
+  const usersWithPlan=await api('/admin/users',{token:adminToken});
+  expectStatus(usersWithPlan,200);
+  assert.equal(usersWithPlan.data.find(u=>u.id===userRecord.id).plan_id,planId);
+
+  expectStatus(await api('/admin/plans/'+planId+'/status',{
+    method:'POST',token:adminToken,body:{active:false}
+  }),200);
+  expectStatus(await api('/admin/users/'+userRecord.id+'/plan',{
+    method:'POST',token:adminToken,body:{plan_id:planId}
+  }),400);
+  expectStatus(await api('/admin/users/'+userRecord.id+'/plan',{
+    method:'POST',token:adminToken,body:{plan_id:null}
+  }),200);
+
   const viewerDenied=await api('/admin/summary',{token:viewerToken});
   expectStatus(viewerDenied,403);
 
