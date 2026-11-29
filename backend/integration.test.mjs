@@ -158,6 +158,17 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
       expectStatus(emptyFavorites,200);
       assert.ok(!emptyFavorites.data.includes(publishedId));
 
+      const expired=new Date(Date.now()-86400000).toISOString();
+      expectStatus(await api('/admin/users/'+userRecord.id+'/expiry',{
+        method:'POST',token:adminToken,body:{expires_at:expired}
+      }),200);
+      expectStatus(await api('/catalog',{token:viewerToken}),403);
+      expectStatus(await api('/auth/login',{method:'POST',body:{username,password}}),403);
+      expectStatus(await api('/admin/users/'+userRecord.id+'/expiry',{
+        method:'POST',token:adminToken,body:{expires_at:null}
+      }),200);
+      expectStatus(await api('/catalog',{token:viewerToken}),200);
+
       expectStatus(await api('/admin/users/'+userRecord.id+'/status',{
         method:'POST',token:adminToken,body:{active:false}}),200);
       expectStatus(await api('/catalog',{token:viewerToken}),403);
