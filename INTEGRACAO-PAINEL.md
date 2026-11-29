@@ -134,3 +134,8 @@ O ambiente `compose.staging.yml` passa `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATA
 ## Limite de login nos testes
 - O limite de login é de **15 tentativas por 15 minutos** em execução normal. Quando o processo da API roda explicitamente com `NODE_ENV=test`, o limite é ampliado para **150** durante os testes automatizados concorrentes.
 - O modelo de produção em Docker define `NODE_ENV=production`; jamais configure o servidor público como `test`.
+
+## Revalidação atômica antes de iniciar vídeo
+- A rota `POST /playback/start` agora bloqueia a linha do cliente e verifica **status, validade da assinatura e versão do token** dentro da mesma transação que reserva a sessão.
+- Isso elimina uma janela de corrida na qual o cliente poderia ser bloqueado depois da checagem inicial e antes da criação da sessão.
+- A API só pode interromper sessões que administra. **URLs externas diretas já entregues ao player continuam não revogáveis na origem**, exigindo gateway/licenciamento de streaming para bloqueio imediato no nível da mídia.

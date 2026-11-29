@@ -41,6 +41,8 @@ test('bloquear cliente revoga JWT e encerra reprodução; desbloquear não resta
  const after=await call('/admin/clients/'+client.data.id+'/sessions',admin);
  assert.equal(after.status,200);
  assert.equal(after.data.some(s=>s.id===play.data.session_id),false);
+ const stoppedHeartbeat=await call('/playback/'+play.data.session_id+'/heartbeat',token,'POST',{});
+ assert.equal(stoppedHeartbeat.status,401);
  const enabled=await call('/admin/clients/'+client.data.id,admin,'PATCH',{status:'active'});
  assert.equal(enabled.status,200);
  assert.equal((await call('/auth/me',token)).status,401);

@@ -16,7 +16,16 @@ export function createPlaybackRouter({db,auth,allowed,admin,wrap}) {
     try {
       await conn.query('BEGIN');
       // Serializa os inícios de reprodução do mesmo cliente.
-      await conn.query('SELECT id FROM app_users WHERE id=$1 FOR UPDATE',[req.user.sub]);
+      const {rows:[account]}=await conn.query(
+        'SELECT status,role,expires_at,token_version FROM app_users WHERE id=$1 FOR UPDATE',
+        [req.user.sub]
+      );
+      if(!account||account.status!=='active'||
+        (account.role==='client'&&(!account.expires_at||new Date(account.expires_at)<=new Date()))||
+        account.token_version!==req.user.ver){
+        await conn.query('ROLLBACK');
+        return res.status(403).json({error:'Acesso ou assinatura inválidos'});
+      }
       const media=await conn.query(
         'SELECT id,stream_url FROM contents WHERE id=$1 AND published=true',
         [content_id]
