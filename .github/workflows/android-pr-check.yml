@@ -31,6 +31,16 @@ jobs:
       - name: Compilar versão Android de testes
         working-directory: android-app
         run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Verificar que release rejeita API de emulador
+        working-directory: android-app
+        run: |
+          if gradle --no-daemon :app:preReleaseBuild; then
+            echo "ERRO: release deveria recusar URL local"
+            exit 1
+          fi
+      - name: Verificar que release aceita API HTTPS explícita
+        working-directory: android-app
+        run: gradle --no-daemon :app:preReleaseBuild "-PnexusApiBaseUrl=https://play.example.org/api"
       - uses: actions/upload-artifact@v4
         with:
           name: nexus-play-receptor-debug
