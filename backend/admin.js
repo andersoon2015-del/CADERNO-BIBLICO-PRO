@@ -19,6 +19,26 @@ async function refresh(){
     api('/admin/payments'),api('/admin/renewals')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
+  const clients=users.filter(u=>u.role==='viewer');
+  const now=Date.now(),week=now+7*86400000;
+  const expiredClients=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)<=now).length;
+  const expiringClients=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)>now&&Date.parse(u.expires_at)<=week).length;
+  const receivedCents=payments.filter(p=>p.status==='paid').reduce((sum,p)=>sum+p.amount_cents,0);
+  const pendingCents=payments.filter(p=>p.status==='pending').reduce((sum,p)=>sum+p.amount_cents,0);
+  const metrics=[
+    ['Clientes',clients.length.toLocaleString('pt-BR')],
+    ['Vencidos',String(expiredClients)],
+    ['Vencem em 7 dias',String(expiringClients)],
+    ['Recebimentos registrados',(receivedCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],
+    ['Pagamentos pendentes',(pendingCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})]
+  ];
+  const metricRoot=el('metrics');metricRoot.replaceChildren();
+  for(const [label,value] of metrics){
+    const box=document.createElement('div');box.className='metric';
+    const strong=document.createElement('strong');strong.textContent=value;
+    const caption=document.createElement('span');caption.textContent=label;
+    box.append(strong,caption);metricRoot.append(box);
+  }
   el('contents').replaceChildren();
   for(const c of contents){
     const tr=document.createElement('tr');
@@ -86,7 +106,12 @@ async function refresh(){
   if(users.some(u=>u.id===selected&&u.role==='viewer'))paymentUser.value=selected;
 
   el('payments').replaceChildren();
-  for(const p of payments){
+  const paymentTerm=el('paymentSearch').value.trim().toLocaleLowerCase('pt-BR');
+  const paymentStatus=el('paymentFilter').value;
+  for(const p of payments.filter(p=>
+    (paymentStatus==='all'||p.status===paymentStatus)&&
+    (!paymentTerm||(p.username+' '+p.reference+' '+(p.plan_name||'')).toLocaleLowerCase('pt-BR').includes(paymentTerm))
+  )){
     const tr=document.createElement('tr');
     cell(tr,p.username);cell(tr,p.plan_name||'Sem plano');
     cell(tr,(p.amount_cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
@@ -122,7 +147,18 @@ async function refresh(){
     tr.append(td);el('plans').append(tr);
   }
   el('users').replaceChildren();
-  for(const u of users){
+  const clientTerm=el('clientSearch').value.trim().toLocaleLowerCase('pt-BR');
+  const clientFilter=el('clientFilter').value;
+  const filteredUsers=users.filter(u=>{
+    if(clientTerm&&!(u.username+' '+(u.plan_name||'')).toLocaleLowerCase('pt-BR').includes(clientTerm))return false;
+    const expiry=u.expires_at?Date.parse(u.expires_at):null;
+    if(clientFilter==='inactive')return !u.active;
+    if(clientFilter==='expired')return u.active&&expiry!==null&&expiry<=now;
+    if(clientFilter==='expiring')return u.active&&expiry!==null&&expiry>now&&expiry<=week;
+    if(clientFilter==='active')return u.active&&(expiry===null||expiry>now);
+    return true;
+  });
+  for(const u of filteredUsers){
     const tr=document.createElement('tr');
     const expired=Boolean(u.expires_at&&new Date(u.expires_at).getTime()<=Date.now());
     cell(tr,u.username);cell(tr,u.role);
@@ -296,3 +332,9 @@ el('paymentForm').addEventListener('submit',async event=>{
     form.reset();await refresh();notice('Pagamento registrado');
   }catch(e){notice(e.message,true);}
 });
+
+for(const id of ['clientSearch','clientFilter','paymentSearch','paymentFilter']){
+  el(id).addEventListener(id.endsWith('Filter')?'change':'input',()=>{
+    if(token)refresh().catch(e=>notice(e.message,true));
+  });
+}
