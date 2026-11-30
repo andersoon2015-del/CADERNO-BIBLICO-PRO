@@ -10,14 +10,20 @@ async function api(path,options={}){
   if(!res.ok)throw Error(data.error||'Falha na operação');
   return data;
 }
+function formatCents(value){
+  const cents=BigInt(value);
+  const prefix=cents<0n?'-':'';
+  const positive=cents<0n?-cents:cents;
+  return prefix+'R$ '+(positive/100n).toLocaleString('pt-BR')+','+(positive%100n).toString().padStart(2,'0');
+}
 const cell=(row,value)=>{const td=document.createElement('td');td.textContent=String(value??'');row.append(td);return td;};
 function btn(label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 }
 async function refresh(){
-  const [summary,contents,users,plans,payments,renewals]=await Promise.all([
+  const [summary,contents,users,plans,payments,renewals,financeSummary]=await Promise.all([
     api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans'),
-    api('/admin/payments'),api('/admin/renewals')]);
+    api('/admin/payments'),api('/admin/renewals'),api('/admin/finance/summary')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
   lastDashboardData={users,payments};
@@ -25,14 +31,15 @@ async function refresh(){
   const now=Date.now(),week=now+7*86400000;
   const expiredClients=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)<=now).length;
   const expiringClients=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)>now&&Date.parse(u.expires_at)<=week).length;
-  const receivedCents=payments.filter(p=>p.status==='paid').reduce((sum,p)=>sum+p.amount_cents,0);
-  const pendingCents=payments.filter(p=>p.status==='pending').reduce((sum,p)=>sum+p.amount_cents,0);
+  // Os totais vêm de consulta global ao livro financeiro. A tabela continua limitada a 500 linhas.
+  const receivedTotal=formatCents(financeSummary.paid_cents);
+  const pendingTotal=formatCents(financeSummary.pending_cents);
   const metrics=[
     ['Clientes',clients.length.toLocaleString('pt-BR')],
     ['Vencidos',String(expiredClients)],
     ['Vencem em 7 dias',String(expiringClients)],
-    ['Recebimentos registrados',(receivedCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],
-    ['Pagamentos pendentes',(pendingCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})]
+    ['Recebimentos registrados',receivedTotal],
+    ['Pagamentos pendentes',pendingTotal]
   ];
   const attentionClients=el('attentionClients');
   attentionClients.replaceChildren();
