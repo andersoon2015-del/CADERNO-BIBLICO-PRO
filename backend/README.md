@@ -464,3 +464,51 @@ máquina controlada, pois o conteúdo restaurado é confidencial.
 
 O GitHub Actions executa esse mesmo teste usando **somente o banco fictício
 criado para CI**. Nenhum backup de clientes reais é enviado ao GitHub.
+
+## Implantação controlada com confirmação explícita
+
+O script `deploy-prod.sh` organiza as etapas técnicas da primeira implantação
+ou de uma atualização **em servidor Linux já preparado**. Ele não compra
+domínio, não configura DNS/firewall, não cria o primeiro administrador e
+não publica nada por conta própria.
+
+Primeiro, copie `.env.production.example` para `.env.production` **somente no
+servidor privado**, substitua os exemplos por segredos aleatórios
+independentes e proteja o arquivo com `chmod 600 .env.production`.
+Nunca envie esse arquivo ao GitHub ou ao chat.
+
+No diretório `backend`, execute inicialmente:
+
+```bash
+bash deploy-prod.sh
+```
+
+Sem a variável `CONFIRM_NEXUS_DEPLOY=SIM`, o script **somente valida** os
+segredos, o formato do domínio e a configuração do Docker Compose.
+Ele não cria contêineres, não toca no banco e não publica portas.
+É possível usar `NEXUS_ENV_FILE=/caminho/privado/.env.production`.
+
+Depois de garantir DNS, portas 80/443, estratégia de backup externo
+criptografado e teste de restauração, um operador autorizado poderá
+efetuar a implantação com as **duas confirmações explícitas**:
+
+```bash
+CONFIRM_EXTERNAL_BACKUP=SIM CONFIRM_NEXUS_DEPLOY=SIM bash deploy-prod.sh
+```
+
+O script confirma as configurações, inicia **apenas** o PostgreSQL interno
+até ele estar saudável, executa `migrate-prod.sh` (que realiza outro
+backup local verificado antes das migrações) e só então constrói/inicia
+a API e o proxy Caddy. Se algum comando falhar, a implantação para.
+Contêineres já iniciados não são revertidos automaticamente; exige
+plano de rollback. O procedimento é **para operador experiente**,
+não uma autorização para publicar sem revisão.
+
+Depois de iniciar, será necessário criar o administrador de forma
+controlada, validar o HTTPS real com `verify-production.mjs`, conferir
+permissões/backup e testar o aplicativo Android TV. O teste automático
+de CI utiliza configuração fictícia **somente no modo de validação**:
+nenhuma implantação de produção é executada pelo GitHub.
+
+**Status:** o script foi criado, mas nenhum servidor ou domínio real
+foi configurado ou publicado nesta conversa.
