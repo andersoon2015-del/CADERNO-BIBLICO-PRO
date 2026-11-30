@@ -21,7 +21,10 @@ depois que esta API e um banco PostgreSQL estiverem hospedados e configurados.
    - `PORT`: opcional, padrão 4000
 4. Para configurar a primeira conta admin, configure `NEXUS_ADMIN_USERNAME` e
    `NEXUS_ADMIN_PASSWORD` (mínimo de 12 caracteres) e execute `node bootstrap-admin.mjs`.
-   Reexecutar este comando atualiza a senha da mesma conta admin.
+   **Reexecutar sem autorização não muda contas existentes.** Para redefinir a
+   senha de um administrador já criado, confirme explicitamente
+   `CONFIRM_ADMIN_PASSWORD_RESET=SIM node bootstrap-admin.mjs`; essa ação
+   revoga sessões anteriores. O comando nunca promove uma conta viewer.
 5. Inicie com `npm start` e acesse `http://localhost:4000/admin`.
 6. Acesse `/health` para verificar que o processo HTTP está ativo (não testa o banco).
 
@@ -512,3 +515,24 @@ nenhuma implantação de produção é executada pelo GitHub.
 
 **Status:** o script foi criado, mas nenhum servidor ou domínio real
 foi configurado ou publicado nesta conversa.
+
+## Criação e recuperação do administrador
+
+O primeiro administrador é criado separadamente da implantação HTTPS.
+**Nunca** coloque `NEXUS_ADMIN_PASSWORD` em um commit, URL, captura de
+tela ou mensagem pública. Use um segredo protegido no ambiente privado,
+com acesso limitado ao operador do servidor.
+
+O comando `node bootstrap-admin.mjs` funciona somente se o nome de
+usuário ainda não existir. Ele rejeita nomes já utilizados por usuários
+comuns, impedindo que a configuração inicial converta acidentalmente
+um cliente em administrador.
+
+Para atualizar uma senha de administrador existente, após confirmar
+sua identidade e os backups do ambiente, defina
+`CONFIRM_ADMIN_PASSWORD_RESET=SIM` e execute o comando com uma nova senha
+segura. Todas as sessões existentes dessa conta são revogadas.
+**Não execute a redefinição durante uma atualização normal do servidor.**
+
+No pipeline CI, as credenciais utilizadas são exclusivamente fictícias.
+Nenhuma conta administrativa real foi criada nesta etapa.
