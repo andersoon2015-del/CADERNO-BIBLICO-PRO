@@ -2,13 +2,45 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Nexus Play — Prévia Demonstrativa</title>
 <style>
-:root{font-family:system-ui,Arial,sans-serif;background:#08101e;color:#eff5ff}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:20px 26px;gap:12px;background:#101f34;border-bottom:1px solid #29435c}header strong{font-size:24px;color:#7ac7ff}header small{padding:8px 12px;background:#6c3b19;color:#ffe6b1;border-radius:50px}aside{width:210px;flex-shrink:0;padding:20px 12px;background:#102037}aside button{width:100%;display:block;border:0;background:transparent;color:#c3d4e9;text-align:left;padding:14px;border-radius:8px;margin-bottom:4px}aside button.current{background:#21577e;color:#fff}.shell{display:flex;min-height:85vh}main{padding:25px;max-width:1300px;width:100%;margin:auto}section{display:none}section.current{display:block}h1{font-size:26px;margin-top:0}p{color:#bdcce0;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:18px 0}.card,.panel{background:#142840;border:1px solid #31506c;border-radius:14px;padding:18px}.card strong{font-size:25px;display:block;color:#79c8ff}.panel{margin:20px 0;overflow:auto}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:530px}td,th{padding:12px;text-align:left;border-bottom:1px solid #31506c;font-size:14px}th{color:#91bddf}input,select{background:#0e1d31;color:#fff;border:1px solid #52718c;border-radius:8px;padding:10px;margin:5px 4px 5px 0;max-width:100%}button.action{border:0;background:#2573ad;color:white;padding:9px 12px;border-radius:9px;margin:3px}.tag{font-size:12px;border-radius:30px;padding:5px 9px;background:#325574}.warn{background:#62451d;color:#ffdda2}.danger{background:#632d3a;color:#ffb3c3}.good{background:#215542;color:#b1efd2}#notice{min-height:24px;color:#b6efcf}.tv{height:310px;border-radius:22px;background:radial-gradient(ellipse at 50% 75%,#2c4668,#090e1c 74%);border:5px solid #182f48;display:grid;place-items:center}.tvinner{text-align:center}.tvinner h2{font-size:36px;letter-spacing:4px;text-shadow:0 0 30px #5f8cb5}.tvbuttons{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:520px;margin:auto}.tvbuttons div{padding:18px 12px;background:#e0edf31f;border:1px solid #b0d2e480;border-radius:12px;font-weight:700}@media(max-width:700px){.shell{display:block}aside{width:100%;display:flex;flex-wrap:wrap;padding:6px}aside button{width:auto;margin:2px;font-size:12px;padding:9px}main{padding:14px}.tv{height:320px}.tvbuttons{gap:8px}} 
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f8fc;color:#17253b;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;background:#f6f8fc}button,input,select{font:inherit}button{cursor:pointer}
+header{padding:17px 32px 17px 282px;background:#fff;border-bottom:1px solid #e7ecf4;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
+header strong{font-size:22px;font-weight:850;color:#101d33;letter-spacing:-.9px}header strong span{color:#2572ec!important;font-size:14px!important;letter-spacing:0!important}
+header small{font-size:11px;letter-spacing:.03em;background:#e8f1ff;color:#235fbe;padding:9px 13px;border-radius:100px;font-weight:750}
+.shell{display:flex;min-height:calc(100vh - 76px)}
+aside{position:fixed;top:0;bottom:0;left:0;width:250px;flex-shrink:0;padding:26px 16px;background:#0e1d33;box-shadow:6px 0 26px #12263a0a;z-index:5}
+aside:before{content:"NEXUS PLAY";display:block;color:white;font-size:21px;font-weight:850;letter-spacing:2px;margin:7px 12px 46px}
+aside:after{content:"●  Painel demonstrativo";display:block;color:#8ba6c9;font-size:12px;margin:32px 13px}
+aside button{display:block;width:100%;margin:4px 0;padding:14px 15px;color:#abc0d8;text-align:left;background:transparent;border:0;border-radius:11px;font-weight:650}
+aside button:hover{background:#203654;color:#fff}aside button.current{background:#2572ec;color:#fff;box-shadow:0 6px 20px #1160db35}
+main{margin-left:250px;min-width:0;max-width:none;padding:34px clamp(18px,4vw,62px);width:100%}
+main>section{display:none}main>section.current{display:block}
+h1{font-size:29px;letter-spacing:-1px;margin:0 0 9px;font-weight:800}h2{font-size:18px;letter-spacing:-.3px}
+p{color:#62718a;line-height:1.6;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:18px;margin:24px 0}
+.card,.panel{background:#fff;border:1px solid #e5eaf3;border-radius:16px;padding:23px;box-shadow:0 10px 35px #172b4b08}
+.card small{display:block;color:#72839b;font-size:13px;font-weight:650;margin-bottom:13px}.card strong{display:block;color:#18283e;font-size:30px;letter-spacing:-1px}
+.panel{margin:22px 0;overflow:auto}.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:15px 12px;border-bottom:1px solid #eef1f7;font-size:13px}
+th{font-size:11px;letter-spacing:.055em;text-transform:uppercase;color:#8b9ab0;font-weight:750}td{color:#26364e}
+tr:last-child td{border-bottom:0}tr:hover td{background:#fafcff}
+input,select{background:#fff;color:#20324c;border:1px solid #dce3ee;border-radius:9px;padding:12px 14px;margin:5px 8px 5px 0;max-width:100%;outline-offset:3px}
+input:focus,select:focus{border-color:#2872e4;outline:2px solid #e1edff}
+button.action{background:#edf4ff;color:#1d63c6;border:1px solid #d8e7ff;border-radius:9px;padding:9px 12px;margin:3px;font-weight:700}
+button.action:hover{background:#d9e9ff}
+.tag{font-size:12px;border-radius:40px;padding:6px 11px;background:#eff2f7;color:#52647e;font-weight:750}
+.warn{background:#fff3da;color:#9c6b12}.danger{background:#ffeaee;color:#c5344d}.good{background:#e4f8ef;color:#168156}
+#notice{min-height:28px;color:#26794f;font-weight:650}
+.tv{height:360px;border-radius:20px;background:radial-gradient(ellipse at 55% 70%,#25446d,#0b1224 68%);display:grid;place-items:center;border:7px solid #142743}
+.tvinner{text-align:center}.tvinner h2{font-size:34px;color:#fff;letter-spacing:3px;text-shadow:0 0 24px #4b85c8}
+.tvbuttons{display:grid;grid-template-columns:1fr 1fr;gap:13px;max-width:540px;margin:auto}.tvbuttons div{padding:19px;color:#fff;border-radius:12px;background:#eaf3ff20;border:1px solid #b6d8f080;font-weight:750}
+@media(max-width:850px){header{padding:14px 17px 14px 17px}aside{position:static;width:100%;display:flex;flex-wrap:wrap;gap:3px;padding:9px 13px}aside:before,aside:after{display:none}aside button{width:auto;font-size:12px;padding:11px}.shell{display:block}main{margin:0;padding:24px 16px}.grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.card,.panel{padding:16px}}
 </style></head><body>
-<header><strong>NEXUS PLAY <span style="color:#fff;font-size:14px">Admin</span></strong><small>PRÉVIA FICTÍCIA — NÃO É O PAINEL REAL</small></header>
+<header><strong>NEXUS PLAY <span style="color:#2572ec;font-size:14px">Admin</span></strong><small>PRÉVIA FICTÍCIA — NÃO É O PAINEL REAL</small></header>
 <div class="shell"><aside id="nav">
 <button class="current" data-tab="dashboard">Visão geral</button><button data-tab="clients">Clientes</button><button data-tab="plans">Planos</button><button data-tab="payments">Pagamentos manuais</button><button data-tab="content">Conteúdos</button><button data-tab="tv">Visual da TV</button>
 </aside><main>
-<div class="panel" style="margin-top:0;background:#253649">Esta é uma demonstração pública usando exemplos inventados. Não há login, cobrança, banco real ou reprodução de canais. Nenhum dado é transmitido.</div>
+<div class="panel" style="margin-top:0;background:#eff5ff;border-color:#dceaff;color:#32517d">Esta é uma demonstração pública usando exemplos inventados. Não há login, cobrança, banco real ou reprodução de canais. Nenhum dado é transmitido.</div>
 <section class="current" id="dashboard"><h1>Visão geral</h1><p>Acompanhe clientes, vencimentos e lançamentos manuais.</p><div class="grid" id="metrics"></div><div class="panel"><h2>Próximos vencimentos</h2><div id="expiring"></div></div></section>
 <section id="clients"><h1>Clientes</h1><p>Filtre clientes e simule renovação de uma assinatura. Os registros ficam apenas nesta página.</p><input id="clientFilter" placeholder="Buscar cliente ou plano" aria-label="Pesquisar cliente"><select id="clientStatus"><option value="">Todos</option><option value="Ativo">Ativos</option><option value="Vencendo">Vencendo</option><option value="Vencido">Vencidos</option></select><div class="panel tablewrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Validade</th><th>Status</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div></section>
 <section id="plans"><h1>Planos</h1><p>Valores demonstrativos; os preços comerciais ainda podem ser definidos por você.</p><div class="grid" id="planCards"></div></section>
