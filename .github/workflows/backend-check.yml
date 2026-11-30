@@ -48,6 +48,13 @@ jobs:
           node --check backend/integration.test.mjs
           node --check backend/payment.test.mjs
           node --check backend/renewal.test.mjs
+      - name: Verificar sintaxe do iniciador PowerShell Windows
+        shell: pwsh
+        run: |
+          $tokens=$null
+          $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile('backend/start-local.ps1',[ref]$tokens,[ref]$errors) | Out-Null
+          if($errors.Count -gt 0){ $errors | Format-List; exit 1 }
       - name: Verificar imagem Docker do backend
         run: docker build --tag nexus-play-backend:ci backend
       - name: Validar Docker Compose local e modo LAN opcional
