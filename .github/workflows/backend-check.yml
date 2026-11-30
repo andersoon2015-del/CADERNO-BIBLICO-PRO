@@ -59,8 +59,26 @@ jobs:
           node --test backend/production-preflight.test.mjs
           node --test backend/verify-production.test.mjs
           bash -n backend/migrate-prod.sh
+          bash -n backend/deploy-prod.sh
+          if NEXUS_ENV_FILE=arquivo-que-nao-existe.env bash backend/deploy-prod.sh >/dev/null 2>&1; then
+            echo "Deploy não pode prosseguir sem arquivo privado"; exit 1
+          fi
           if CONFIRM_PRODUCTION_MIGRATION=SIM bash backend/migrate-prod.sh arquivo-que-nao-existe.env >/dev/null 2>&1; then
             echo "Migração não deve prosseguir sem ambiente real"; exit 1
+          fi
+      - name: Verificar deploy em modo somente leitura e bloqueio sem backup
+        run: |
+          cat > "$RUNNER_TEMP/nexus-prod-ci.env" <<'EOF'
+          NEXUS_DOMAIN=nexus.ci-generic.net
+          NEXUS_ACME_EMAIL=dev@ci-generic.net
+          POSTGRES_PASSWORD=ThisIsForCiOnlyLongPassword1234
+          DATABASE_URL=postgres://nexus:ThisIsForCiOnlyLongPassword1234@db:5432/nexus
+          NEXUS_JWT_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef
+          EOF
+          chmod 600 "$RUNNER_TEMP/nexus-prod-ci.env"
+          NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" bash backend/deploy-prod.sh
+          if NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" CONFIRM_NEXUS_DEPLOY=SIM bash backend/deploy-prod.sh >/dev/null 2>&1; then
+            echo "Implantação não deve ocorrer sem confirmação de backup externo"; exit 1
           fi
       - name: Verificar sintaxe do iniciador PowerShell Windows
         shell: pwsh
