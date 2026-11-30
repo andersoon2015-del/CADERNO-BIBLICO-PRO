@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
@@ -749,12 +751,16 @@ private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
 @Composable
 private fun VideoScreen(entry: Entry, token: String, deviceId: String,
     onBack: () -> Unit, onSessionExpired: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     var sessionId by remember(entry.id) { mutableStateOf<String?>(null) }
     var approvedUrl by remember(entry.id) { mutableStateOf<String?>(null) }
     var playError by remember(entry.id) { mutableStateOf("") }
-    // Só inicia o ExoPlayer após o servidor conceder uma sessão de reprodução.
-    LaunchedEffect(entry.id, token, deviceId) {
+    var authorizationAttempt by remember(entry.id) { mutableIntStateOf(0) }
+
+    // Somente o servidor autorizado concede a URL e uma sessão de reprodução.
+    LaunchedEffect(entry.id, token, deviceId, authorizationAttempt) {
+        sessionId = null
+        approvedUrl = null
+        playError = ""
         try {
             val payload = JSONObject().put("content_id", entry.id).put("device_id", deviceId)
             val result = withContext(Dispatchers.IO) { request("/playback/start", payload, token) }
@@ -763,20 +769,27 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
             approvedUrl = json.getString("stream_url")
         } catch (e: Exception) {
             if (needsNewLogin(e)) onSessionExpired()
-            else playError = "Não foi possível iniciar a reprodução. Confira sua conexão e tente novamente."
+            else playError = "Não foi possível autorizar a reprodução. Verifique sua conexão."
         }
     }
-    // Heartbeat para manter a sessão válida enquanto o player está aberto.
+
+    // A validade da sessão é renovada enquanto o reprodutor permanece aberto.
     LaunchedEffect(sessionId) {
         val id = sessionId ?: return@LaunchedEffect
         while (isActive) {
             delay(30000)
             try {
-                withContext(Dispatchers.IO) { request("/playback/$id/heartbeat", JSONObject(), token) }
+                withContext(Dispatchers.IO) {
+                    request("/playback/$id/heartbeat", JSONObject(), token)
+                }
             } catch (e: Exception) {
-                if (needsNewLogin(e)) onSessionExpired()
-                else playError = "Sessão de reprodução interrompida. Verifique a rede e tente novamente."
-                approvedUrl = null
+                if (needsNewLogin(e)) {
+                    onSessionExpired()
+                } else {
+                    playError = "Conexão com o servidor interrompida. Tente novamente."
+                    approvedUrl = null
+                    sessionId = null
+                }
                 break
             }
         }
@@ -785,36 +798,107 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
         val id = sessionId
         onDispose {
             if (id != null) {
-                // Encerramento best-effort; o TTL do backend cobre queda de conexão.
+                // Encerramento best-effort; o TTL de 90 segundos cobre desligamentos inesperados.
                 Thread {
-                    try { request("/playback/$id/stop", JSONObject(), token) } catch (_: Exception) { }
+                    try { request("/playback/$id/stop", JSONObject(), token) }
+                    catch (_: Exception) { }
                 }.start()
             }
         }
     }
+
     val stream = approvedUrl
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        Button(onClick = onBack, modifier = Modifier.padding(12.dp)) { Text("Voltar") }
-        if (playError.isNotBlank()) Text(playError, color = Color(0xFFFF9797), modifier = Modifier.padding(16.dp))
-        else if (stream == null) Text("Autorizando reprodução...", color = Color.White, modifier = Modifier.padding(16.dp))
-        else PlayerContent(stream)
+        Row(Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(onClick = onBack) { Text("Voltar") }
+            Text(entry.title, color = Color.White, maxLines = 1)
+        }
+        when {
+            playError.isNotBlank() -> Column(
+                Modifier.fillMaxWidth().padding(26.dp),
+                verticalArrangement = Arrangement.spacedBy(15.dp)
+            ) {
+                Text(playError, color = Color(0xFFFFB0B0))
+                Button(onClick = { authorizationAttempt++ }) { Text("Tentar novamente") }
+            }
+            stream == null -> Row(Modifier.padding(26.dp),
+                horizontalArrangement = Arrangement.spacedBy(15.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(color = accent)
+                Text("Autorizando reprodução...", color = Color.White)
+            }
+            else -> PlayerContent(stream)
+        }
     }
 }
 
 @Composable
 private fun PlayerContent(stream: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val player = remember(stream) {
+    var retry by remember(stream) { mutableIntStateOf(0) }
+    var playbackError by remember(stream, retry) { mutableStateOf(false) }
+    var buffering by remember(stream, retry) { mutableStateOf(true) }
+    val player = remember(stream, retry) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
-            prepare()
-            playWhenReady = true
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { viewContext -> PlayerView(viewContext).apply { this.player = player; useController = true } },
-        update = { it.player = player }
-    )
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                buffering = playbackState == Player.STATE_BUFFERING ||
+                    playbackState == Player.STATE_IDLE
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = true
+                buffering = false
+            }
+        }
+        player.addListener(listener)
+        player.prepare()
+        player.playWhenReady = true
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { viewContext ->
+                PlayerView(viewContext).apply {
+                    this.player = player
+                    useController = true
+                }
+            },
+            update = { it.player = player }
+        )
+        if (buffering && !playbackError) {
+            Row(
+                Modifier.align(Alignment.Center)
+                    .background(Color(0xD9091428), RoundedCornerShape(14.dp))
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(color = accent)
+                Text("Carregando vídeo...", color = Color.White)
+            }
+        }
+        if (playbackError) {
+            Column(
+                Modifier.align(Alignment.Center)
+                    .background(Color(0xED091428), RoundedCornerShape(14.dp))
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(15.dp)
+            ) {
+                Text("O vídeo não pôde ser reproduzido. Confira a rede.",
+                    color = Color.White)
+                Button(onClick = { retry++ }) { Text("Tentar novamente") }
+            }
+        }
+    }
 }
