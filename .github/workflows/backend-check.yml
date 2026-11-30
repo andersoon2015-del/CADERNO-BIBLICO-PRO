@@ -76,8 +76,8 @@ jobs:
           NEXUS_JWT_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef
           EOF
           chmod 600 "$RUNNER_TEMP/nexus-prod-ci.env"
-          NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" bash backend/deploy-prod.sh
-          if NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" CONFIRM_NEXUS_DEPLOY=SIM bash backend/deploy-prod.sh >/dev/null 2>&1; then
+          env -u DATABASE_URL -u NEXUS_JWT_SECRET NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" bash backend/deploy-prod.sh
+          if env -u DATABASE_URL -u NEXUS_JWT_SECRET NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" CONFIRM_NEXUS_DEPLOY=SIM bash backend/deploy-prod.sh >/dev/null 2>&1; then
             echo "Implantação não deve ocorrer sem confirmação de backup externo"; exit 1
           fi
       - name: Verificar sintaxe do iniciador PowerShell Windows
