@@ -51,7 +51,10 @@ try{
   }
 }catch(error){
   // Nunca mostrar credenciais ou URLs de conexão.
-  console.error('Não foi possível configurar administrador:',error.message);
+  const expected=error.message.startsWith('Este nome já pertence') ||
+    error.message.startsWith('Administrador existente.');
+  console.error('Não foi possível configurar administrador:',
+    expected?error.message:'Falha interna. Verifique o banco de dados e suas permissões.');
   process.exitCode=1;
 }finally{
   await pool.end();
