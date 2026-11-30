@@ -78,6 +78,11 @@ data class Entry(
     val hasStream: Boolean
 )
 
+// Erros de autenticação são diferenciados de falhas de rede, sem exibir tokens ao usuário.
+private class ApiHttpException(val status: Int) : Exception("HTTP $status")
+private fun needsNewLogin(error: Exception): Boolean =
+    error is ApiHttpException && (error.status == 401 || error.status == 403)
+
 // API calls must not run on the main thread. The caller uses Dispatchers.IO.
 private fun request(path: String, body: JSONObject? = null, token: String? = null): String {
     val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
@@ -94,7 +99,7 @@ private fun request(path: String, body: JSONObject? = null, token: String? = nul
         val status = connection.responseCode
         val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
-        if (status !in 200..299) error("HTTP $status: $response")
+        if (status !in 200..299) throw ApiHttpException(status)
         response
     } finally { connection.disconnect() }
 }
@@ -109,7 +114,7 @@ private fun requestWithMethod(path: String, method: String, token: String): Stri
         val status = connection.responseCode
         val result = (if (status in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
-        if (status !in 200..299) error("HTTP $status: $result")
+        if (status !in 200..299) throw ApiHttpException(status)
         result
     } finally { connection.disconnect() }
 }
@@ -179,6 +184,7 @@ private fun NexusPlayApp() {
     var accountLoading by remember { mutableStateOf(false) }
     var accountError by remember { mutableStateOf("") }
     var accountReload by remember { mutableIntStateOf(0) }
+    var sessionNotice by remember { mutableStateOf("") }
     val deviceId = remember {
         val prefs = context.getSharedPreferences("nexus_device", android.content.Context.MODE_PRIVATE)
         prefs.getString("device_id", null) ?: UUID.randomUUID().toString().also {
@@ -188,6 +194,23 @@ private fun NexusPlayApp() {
 
     BackHandler(playing != null) { playing = null }
     BackHandler(playing == null && token != null && category != "home") { category = "home" }
+
+    // Uma conta revogada, expirada ou com token inválido precisa refazer o login.
+    // A falha de conexão comum mantém a sessão atual para permitir nova tentativa.
+    fun resetExpiredLogin() {
+        token = null
+        demoMode = false
+        playing = null
+        entries = emptyList()
+        favoriteIds = emptySet()
+        recentIds = emptyList()
+        activeUsername = ""
+        accountDetails = null
+        category = "home"
+        password = ""
+        sessionNotice = "Sua sessão terminou ou seu acesso venceu. Entre novamente ou contate o administrador."
+        errorMessage = sessionNotice
+    }
 
     LaunchedEffect(token, catalogRefresh) {
         val activeToken = token ?: return@LaunchedEffect
@@ -205,7 +228,8 @@ private fun NexusPlayApp() {
             }
             errorMessage = ""
         } catch (e: Exception) {
-            errorMessage = e.message ?: "Não foi possível carregar o catálogo"
+            if (needsNewLogin(e)) resetExpiredLogin()
+            else errorMessage = "Não foi possível carregar o catálogo. Verifique a conexão e tente atualizar."
         } finally { isRefreshing = false }
     }
 
@@ -217,7 +241,10 @@ private fun NexusPlayApp() {
                 requestWithMethod("/favorites/${pending.first}", if (isFavorite) "DELETE" else "POST", pending.second)
             }
             favoriteRefresh++
-        } catch (e: Exception) { errorMessage = e.message ?: "Não foi possível atualizar favorito" }
+        } catch (e: Exception) {
+            if (needsNewLogin(e)) resetExpiredLogin()
+            else errorMessage = "Não foi possível atualizar favorito. Tente novamente."
+        }
         finally { favoritePending = null }
     }
     LaunchedEffect(token, favoriteRefresh, demoMode) {
@@ -227,7 +254,10 @@ private fun NexusPlayApp() {
             val data = withContext(Dispatchers.IO) { request("/favorites", token = activeToken) }
             val array = JSONArray(data)
             favoriteIds = (0 until array.length()).map { array.getString(it) }.toSet()
-        } catch (_: Exception) { /* O catálogo continua acessível se os favoritos falharem. */ }
+        } catch (e: Exception) {
+            if (needsNewLogin(e)) resetExpiredLogin()
+            // Falhas de rede não devem impedir o catálogo.
+        }
     }
 
     LaunchedEffect(token, category, accountReload) {
@@ -250,9 +280,10 @@ private fun NexusPlayApp() {
                 account.optString("expires_at").takeUnless { it.isBlank() || it == "null" },
                 account.optBoolean("active", false)
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             accountDetails = null
-            accountError = "Não foi possível consultar sua conta. Verifique a conexão ou entre novamente."
+            if (needsNewLogin(e)) resetExpiredLogin()
+            else accountError = "Não foi possível consultar sua conta. Confira a conexão e tente atualizar."
         } finally {
             accountLoading = false
         }
@@ -370,13 +401,22 @@ private fun NexusPlayApp() {
                 val credentials = JSONObject().put("username", username).put("password", password)
                 val data = withContext(Dispatchers.IO) { request("/auth/login", credentials) }
                 demoMode = false
+                sessionNotice = ""
                 token = JSONObject(data).getString("token")
                 activeUsername = username
                 recentIds = loadRecentIds(context, username)
                 password = ""
                 errorMessage = ""
             } catch (e: Exception) {
-                errorMessage = "Não foi possível entrar. Verifique suas credenciais e a conexão com o servidor."
+                errorMessage = when (e) {
+                    is ApiHttpException -> when (e.status) {
+                        401 -> "Usuário ou senha inválidos."
+                        403 -> "Conta inativa ou vencida. Contate o administrador."
+                        429 -> "Muitas tentativas de acesso. Tente novamente mais tarde."
+                        else -> "Servidor indisponível para login (HTTP ${e.status})."
+                    }
+                    else -> "Não foi possível conectar. Confira a rede e o endereço do servidor."
+                }
             } finally { isLoggingIn = false }
         }
         return
