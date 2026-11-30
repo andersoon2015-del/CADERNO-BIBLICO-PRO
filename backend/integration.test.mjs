@@ -186,7 +186,17 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
         body:{content_id:publishedId,device_id:'ci-device-C'}});
       expectStatus(third,429);
 
+      const retryA=await api('/playback/start',{method:'POST',token:viewerToken,
+        body:{content_id:publishedId,device_id:'ci-device-A'}});
+      expectStatus(retryA,200);
+      assert.notEqual(retryA.data.session_id,first.data.session_id);
       expectStatus(await api('/playback/'+first.data.session_id+'/heartbeat',
+        {method:'POST',token:viewerToken}),403);
+      expectStatus(await api('/playback/'+retryA.data.session_id+'/heartbeat',
+        {method:'POST',token:viewerToken}),200);
+      expectStatus(await api('/playback/start',{method:'POST',token:viewerToken,
+        body:{content_id:publishedId,device_id:'ci-device-C'}}),429);
+      expectStatus(await api('/playback/'+retryA.data.session_id+'/stop',
         {method:'POST',token:viewerToken}),200);
       expectStatus(await api('/playback/'+first.data.session_id+'/stop',
         {method:'POST',token:viewerToken}),200);
