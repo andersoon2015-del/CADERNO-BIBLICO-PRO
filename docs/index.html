@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Nexus Play — Prévia Demonstrativa</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;background:#08101e;color:#eff5ff}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:20px 26px;gap:12px;background:#101f34;border-bottom:1px solid #29435c}header strong{font-size:24px;color:#7ac7ff}header small{padding:8px 12px;background:#6c3b19;color:#ffe6b1;border-radius:50px}aside{width:210px;flex-shrink:0;padding:20px 12px;background:#102037}aside button{width:100%;display:block;border:0;background:transparent;color:#c3d4e9;text-align:left;padding:14px;border-radius:8px;margin-bottom:4px}aside button.current{background:#21577e;color:#fff}.shell{display:flex;min-height:85vh}main{padding:25px;max-width:1300px;width:100%;margin:auto}section{display:none}section.current{display:block}h1{font-size:26px;margin-top:0}p{color:#bdcce0;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:18px 0}.card,.panel{background:#142840;border:1px solid #31506c;border-radius:14px;padding:18px}.card strong{font-size:25px;display:block;color:#79c8ff}.panel{margin:20px 0;overflow:auto}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:530px}td,th{padding:12px;text-align:left;border-bottom:1px solid #31506c;font-size:14px}th{color:#91bddf}input,select{background:#0e1d31;color:#fff;border:1px solid #52718c;border-radius:8px;padding:10px;margin:5px 4px 5px 0;max-width:100%}button.action{border:0;background:#2573ad;color:white;padding:9px 12px;border-radius:9px;margin:3px}.tag{font-size:12px;border-radius:30px;padding:5px 9px;background:#325574}.warn{background:#62451d;color:#ffdda2}.danger{background:#632d3a;color:#ffb3c3}.good{background:#215542;color:#b1efd2}#notice{min-height:24px;color:#b6efcf}.tv{height:310px;border-radius:22px;background:radial-gradient(ellipse at 50% 75%,#2c4668,#090e1c 74%);border:5px solid #182f48;display:grid;place-items:center}.tvinner{text-align:center}.tvinner h2{font-size:36px;letter-spacing:4px;text-shadow:0 0 30px #5f8cb5}.tvbuttons{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:520px;margin:auto}.tvbuttons div{padding:18px 12px;background:#e0edf31f;border:1px solid #b0d2e480;border-radius:12px;font-weight:700}@media(max-width:700px){.shell{display:block}aside{width:100%;display:flex;flex-wrap:wrap;padding:6px}aside button{width:auto;margin:2px;font-size:12px;padding:9px}main{padding:14px}.tv{height:320px}.tvbuttons{gap:8px}} 
+</style></head><body>
+<header><strong>NEXUS PLAY <span style="color:#fff;font-size:14px">Admin</span></strong><small>PRÉVIA FICTÍCIA — NÃO É O PAINEL REAL</small></header>
+<div class="shell"><aside id="nav">
+<button class="current" data-tab="dashboard">Visão geral</button><button data-tab="clients">Clientes</button><button data-tab="plans">Planos</button><button data-tab="payments">Pagamentos manuais</button><button data-tab="content">Conteúdos</button><button data-tab="tv">Visual da TV</button>
+</aside><main>
+<div class="panel" style="margin-top:0;background:#253649">Esta é uma demonstração pública usando exemplos inventados. Não há login, cobrança, banco real ou reprodução de canais. Nenhum dado é transmitido.</div>
+<section class="current" id="dashboard"><h1>Visão geral</h1><p>Acompanhe clientes, vencimentos e lançamentos manuais.</p><div class="grid" id="metrics"></div><div class="panel"><h2>Próximos vencimentos</h2><div id="expiring"></div></div></section>
+<section id="clients"><h1>Clientes</h1><p>Filtre clientes e simule renovação de uma assinatura. Os registros ficam apenas nesta página.</p><input id="clientFilter" placeholder="Buscar cliente ou plano" aria-label="Pesquisar cliente"><select id="clientStatus"><option value="">Todos</option><option value="Ativo">Ativos</option><option value="Vencendo">Vencendo</option><option value="Vencido">Vencidos</option></select><div class="panel tablewrap"><table><thead><tr><th>Cliente</th><th>Plano</th><th>Validade</th><th>Status</th><th>Ação</th></tr></thead><tbody id="clientRows"></tbody></table></div></section>
+<section id="plans"><h1>Planos</h1><p>Valores demonstrativos; os preços comerciais ainda podem ser definidos por você.</p><div class="grid" id="planCards"></div></section>
+<section id="payments"><h1>Pagamentos manuais</h1><p>Registre e confirme recebimentos somente por decisão do administrador. Nenhum dinheiro é movimentado aqui.</p><div class="panel"><label>Cliente <select id="paymentClient"></select></label><label>Valor R$ <input id="paymentAmount" type="number" step="0.01" min="0.01" value="29.90"></label><button class="action" id="addPayment">Registrar pendente</button></div><select id="paymentStatus"><option value="">Todos</option><option value="pending">Pendentes</option><option value="paid">Confirmados</option></select><div class="panel tablewrap"><table><thead><tr><th>Cliente</th><th>Valor</th><th>Estado</th><th>Referência</th><th>Ação</th></tr></thead><tbody id="paymentRows"></tbody></table></div></section>
+<section id="content"><h1>Conteúdos autorizados</h1><p>No sistema real você organiza TV ao vivo, filmes, séries e animes e informa URLs licenciadas.</p><div class="grid"><div class="card">📺<h3>TV ao vivo</h3><p>Catálogo por categorias</p></div><div class="card">🎬<h3>Filmes</h3><p>Sinopse e reprodução</p></div><div class="card">🎞️<h3>Séries</h3><p>Lista de títulos</p></div><div class="card">✨<h3>Animes</h3><p>Títulos e favoritos</p></div></div></section>
+<section id="tv"><h1>Representação da tela inicial da TV</h1><p>A tela original do aplicativo Android tem imagem de fundo cinematográfico; isto é uma representação dos botões, não uma reprodução exata da arte.</p><div class="tv"><div class="tvinner"><h2>NEXUS PLAY</h2><div class="tvbuttons"><div>📺 TV ao vivo</div><div>🎬 Filmes</div><div>🎞️ Séries</div><div>✨ Animes</div></div></div></div></section>
+<p id="notice" role="status"></p>
+</main></div>
+<script>
+'use strict';
+const plans=[{name:'Mensal',days:30,price:29.9},{name:'Trimestral',days:90,price:79.9},{name:'Anual',days:365,price:279.9}];
+const today=Date.now();
+const iso=(days)=>new Date(today+days*86400000).toISOString().slice(0,10);
+const clients=[{name:'Cliente Exemplo A',plan:'Mensal',expiry:iso(4)},{name:'Cliente Exemplo B',plan:'Trimestral',expiry:iso(52)},{name:'Cliente Exemplo C',plan:'Mensal',expiry:iso(-2)},{name:'Cliente Exemplo D',plan:'Anual',expiry:iso(220)}];
+const payments=[{client:'Cliente Exemplo A',amount:29.9,status:'paid',ref:'EXEMPLO-001'},{client:'Cliente Exemplo C',amount:29.9,status:'pending',ref:'EXEMPLO-002'}];
+const $=id=>document.getElementById(id),money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function status(c){const d=(new Date(c.expiry+'T23:59:59Z').getTime()-Date.now())/86400000;return d<0?'Vencido':d<=7?'Vencendo':'Ativo';}
+function td(row,value){const el=document.createElement('td');el.textContent=String(value);row.append(el);return el;}
+function b(label,callback){const el=document.createElement('button');el.type='button';el.className='action';el.textContent=label;el.addEventListener('click',callback);return el;}
+function note(s){$('notice').textContent=s;}
+function render(){
+const paid=payments.filter(p=>p.status==='paid').reduce((s,p)=>s+p.amount,0);
+const pending=payments.filter(p=>p.status==='pending').reduce((s,p)=>s+p.amount,0);
+$('metrics').replaceChildren();
+for(const [k,v] of [['Clientes',clients.length],['Vencendo em 7 dias',clients.filter(c=>status(c)==='Vencendo').length],['Vencidos',clients.filter(c=>status(c)==='Vencido').length],['Recebimentos registrados',money(paid)],['Pendentes',money(pending)]]){
+ const card=document.createElement('div');card.className='card';const small=document.createElement('small');small.textContent=k;const strong=document.createElement('strong');strong.textContent=v;card.append(small,strong);$('metrics').append(card);
+}
+$('expiring').replaceChildren();
+for(const c of clients.filter(c=>status(c)!=='Ativo')){const p=document.createElement('p');p.textContent=c.name+' — '+status(c)+' ('+c.expiry+')';$('expiring').append(p);}
+$('clientRows').replaceChildren();
+for(const c of clients.filter(c=>(!$('clientFilter').value||(c.name+' '+c.plan).toLowerCase().includes($('clientFilter').value.toLowerCase()))&&(!$('clientStatus').value||status(c)===$('clientStatus').value))){
+const tr=document.createElement('tr');td(tr,c.name);td(tr,c.plan);td(tr,c.expiry);
+const cell=document.createElement('td'),s=document.createElement('span');s.textContent=status(c);s.className='tag '+(status(c)==='Vencido'?'danger':status(c)==='Vencendo'?'warn':'good');cell.append(s);tr.append(cell);
+const actions=document.createElement('td');actions.append(b('Renovar manualmente',()=>{if(!confirm('Somar os dias do plano de '+c.name+'? Demonstração apenas.'))return;const plan=plans.find(p=>p.name===c.plan);const base=Math.max(Date.now(),new Date(c.expiry+'T23:59:59Z').getTime());c.expiry=new Date(base+plan.days*86400000).toISOString().slice(0,10);render();note('Renovação fictícia registrada para '+c.name)}));tr.append(actions);$('clientRows').append(tr);
+}
+$('paymentRows').replaceChildren();
+for(const p of payments.filter(p=>!$('paymentStatus').value||p.status===$('paymentStatus').value)){
+const tr=document.createElement('tr');td(tr,p.client);td(tr,money(p.amount));td(tr,p.status==='paid'?'Confirmado manualmente':'Pendente');td(tr,p.ref);
+const actions=document.createElement('td');if(p.status==='pending')actions.append(b('Confirmar',()=>{if(!confirm('Confirmar pagamento fictício?'))return;p.status='paid';render();note('Pagamento fictício confirmado')}));tr.append(actions);$('paymentRows').append(tr);}
+}
+$('nav').addEventListener('click',e=>{const button=e.target.closest('[data-tab]');if(!button)return;for(const x of document.querySelectorAll('[data-tab]'))x.classList.toggle('current',x===button);for(const s of document.querySelectorAll('main section'))s.classList.toggle('current',s.id===button.dataset.tab);note('');});
+$('clientFilter').addEventListener('input',render);$('clientStatus').addEventListener('change',render);$('paymentStatus').addEventListener('change',render);
+for(const c of clients){const o=document.createElement('option');o.value=c.name;o.textContent=c.name;$('paymentClient').append(o);}
+for(const p of plans){const card=document.createElement('div');card.className='card';const title=document.createElement('h2');title.textContent=p.name;const detail=document.createElement('p');detail.textContent=p.days+' dias • '+money(p.price);card.append(title,detail);$('planCards').append(card);}
+$('addPayment').addEventListener('click',()=>{const amount=Number($('paymentAmount').value);if(!Number.isFinite(amount)||amount<=0){note('Valor inválido');return;}payments.unshift({client:$('paymentClient').value,amount,status:'pending',ref:'DEMO-'+String(Date.now())});render();note('Lançamento fictício pendente adicionado');});
+render();
+</script></body></html>
