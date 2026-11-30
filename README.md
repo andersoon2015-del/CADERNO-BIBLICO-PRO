@@ -84,6 +84,17 @@ A tela inicial aprovada do app contém quatro botões grandes:
 **TV ao vivo, Filmes, Séries, Animes**, fundo cinematográfico com
 projetor, rolos de filme, película e pipoca.
 
+
+### Verificar a conexão da TV Box antes de entrar
+
+Nas próximas compilações do APK **debug**, o login inclui o botão
+**Testar conexão com o servidor**. Ele consulta `/ready` e mostra se
+a API e o PostgreSQL respondem. O botão não faz login, não modifica
+clientes e não confirma pagamentos. Se mostrar erro, confira se o
+servidor está ligado e se a TV Box está conectada à rede correta.
+A versão de produção continua exigindo HTTPS e não disponibiliza
+a edição livre do endereço do servidor.
+
 ## Funções existentes
 - Autenticação e permissões de administrador/cliente;
 - Gestão de clientes, vencimentos, planos e senhas;
