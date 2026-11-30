@@ -59,6 +59,9 @@ import java.net.URL
 private val background = Color(0xFF08101F)
 private val accent = Color(0xFF4B9EFF)
 private val cardColor = Color(0xFF152849)
+// A versão debug pode apontar para uma API de teste na rede local da TV Box.
+// A versão release usa exclusivamente o endpoint HTTPS incorporado na compilação.
+@Volatile private var currentApiBaseUrl = BuildConfig.API_BASE_URL
 
 data class Entry(
     val id: String,
@@ -70,7 +73,7 @@ data class Entry(
 
 // API calls must not run on the main thread. The caller uses Dispatchers.IO.
 private fun request(path: String, body: JSONObject? = null, token: String? = null): String {
-    val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
+    val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
     if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
@@ -90,7 +93,7 @@ private fun request(path: String, body: JSONObject? = null, token: String? = nul
 }
 
 private fun requestWithMethod(path: String, method: String, token: String): String {
-    val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection)
+    val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
     connection.requestMethod = method
@@ -138,6 +141,14 @@ class MainActivity : ComponentActivity() {
 private fun NexusPlayApp() {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var serverUrl by remember {
+        mutableStateOf(
+            if (BuildConfig.DEBUG) appContext.getSharedPreferences("nexus_api", android.content.Context.MODE_PRIVATE)
+                .getString("url", BuildConfig.API_BASE_URL) ?: BuildConfig.API_BASE_URL
+            else BuildConfig.API_BASE_URL
+        )
+    }
     var token by remember { mutableStateOf<String?>(null) }
     var demoMode by remember { mutableStateOf(false) }
     var isLoggingIn by remember { mutableStateOf(false) }
@@ -229,11 +240,28 @@ private fun NexusPlayApp() {
         LoginScreen(
             username = username,
             password = password,
+            serverUrl = serverUrl,
+            onServerUrlChange = { serverUrl = it },
             loading = isLoggingIn,
             error = errorMessage,
             onUsernameChange = { username = it },
             onPasswordChange = { password = it },
-            onLogin = { isLoggingIn = true },
+            onLogin = {
+                val address = if (BuildConfig.DEBUG) serverUrl.trim().trimEnd('/') else BuildConfig.API_BASE_URL
+                val url = runCatching { URL(address) }.getOrNull()
+                if (url == null || url.host.isNullOrBlank() ||
+                    (url.protocol != "https" && !(BuildConfig.DEBUG && url.protocol == "http")) ||
+                    url.userInfo != null || url.query != null || url.ref != null ||
+                    (url.path.isNotEmpty() && url.path != "/")) {
+                    errorMessage = "Informe um endereço válido: http://IP-DA-REDE:4000 ou https://seu-dominio"
+                } else {
+                    currentApiBaseUrl = address
+                    if (BuildConfig.DEBUG) appContext.getSharedPreferences("nexus_api", android.content.Context.MODE_PRIVATE)
+                        .edit().putString("url", address).apply()
+                    errorMessage = ""
+                    isLoggingIn = true
+                }
+            },
             onDemo = {
                 demoMode = true
                 recentIds = emptyList()
@@ -364,6 +392,8 @@ private val demoEntries = listOf(
 private fun LoginScreen(
     username: String,
     password: String,
+    serverUrl: String,
+    onServerUrlChange: (String) -> Unit,
     loading: Boolean,
     error: String,
     onUsernameChange: (String) -> Unit,
@@ -421,6 +451,17 @@ private fun LoginScreen(
                     focusedBorderColor = Color(0xFF48A8FF), unfocusedBorderColor = Color(0xFF56708E)
                 )
             )
+            if (BuildConfig.DEBUG) {
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = serverUrl,
+                    onValueChange = onServerUrlChange,
+                    label = { Text("Endereço da API (teste)") },
+                    supportingText = { Text("TV Box: http://IP-DO-PC:4000 • Emulador: http://10.0.2.2:4000") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (error.isNotBlank()) {
                 Spacer(Modifier.height(9.dp))
                 Text(error, color = Color(0xFFFFB5B5), fontSize = 12.sp)
