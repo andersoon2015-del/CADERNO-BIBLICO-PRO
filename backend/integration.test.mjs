@@ -28,6 +28,23 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
   expectStatus(unauthorized,401);
   const wrongLogin=await api('/auth/login',{method:'POST',body:{username:adminName,password:'senha-errada'}});
   expectStatus(wrongLogin,401);
+  // Entradas malformadas são rejeitadas sem exceção 500 nem alteração de contas.
+  for(const badJson of ['null','[]','"texto"','{invalido']){
+    const response=await fetch(base+'/auth/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:badJson
+    });
+    assert.equal(response.status,400,'JSON inválido deve responder 400');
+  }
+  const invalidType=await fetch(base+'/auth/login',{
+    method:'POST',headers:{'Content-Type':'text/plain'},
+    body:'{"username":"admin","password":"teste"}'
+  });
+  assert.equal(invalidType.status,415,'Content-Type inválido deve responder 415');
+  const largeUtf8=await fetch(base+'/auth/login',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:'admin',password:'á'.repeat(40000)})
+  });
+  assert.equal(largeUtf8.status,413,'Limite do corpo deve contar bytes UTF-8');
 
   const admin=await api('/auth/login',{method:'POST',body:{username:adminName,password:adminPassword}});
   expectStatus(admin,200);
