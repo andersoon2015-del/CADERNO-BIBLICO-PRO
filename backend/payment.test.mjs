@@ -35,6 +35,15 @@ test('Histórico financeiro manual e unicidade de referência',async()=>{
   const viewer=clientLogin.data.token;
   assert.equal((await request('/admin/payments','GET',null,viewer)).status,403);
   assert.equal((await request('/admin/finance/summary','GET',null,viewer)).status,403);
+  assert.equal((await request('/admin/finance/monthly','GET',null,viewer)).status,403);
+  const monthly=await request('/admin/finance/monthly','GET',null,admin);
+  assert.equal(monthly.status,200);
+  assert.equal(monthly.data.length,6);
+  for(const m of monthly.data){
+    assert.match(m.month,/^\d{4}-\d{2}$/);
+    assert.equal(typeof m.cents,'string');
+    assert.ok(Number.isSafeInteger(m.records)&&m.records>=0);
+  }
   const beforeSummary=await request('/admin/finance/summary','GET',null,admin);
   assert.equal(beforeSummary.status,200);
   assert.equal(typeof beforeSummary.data.paid_cents,'string');
