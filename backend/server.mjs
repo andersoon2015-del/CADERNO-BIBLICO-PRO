@@ -42,10 +42,21 @@ function send(res,status,data){
   res.end(JSON.stringify(data));
 }
 async function body(req){
-  let raw='';for await(const chunk of req){
-    raw+=chunk;if(raw.length>65536)throw Object.assign(Error('Corpo muito grande'),{status:413});
+  const contentType=(req.headers['content-type']||'').split(';',1)[0].trim().toLowerCase();
+  if(contentType!=='application/json')fail(415,'Envie JSON com Content-Type application/json');
+  const parts=[];
+  let bytes=0;
+  for await(const chunk of req){
+    bytes+=chunk.length;
+    if(bytes>65536)fail(413,'Corpo muito grande');
+    parts.push(chunk);
   }
-  try{return JSON.parse(raw||'{}');}catch{throw Object.assign(Error('JSON inválido'),{status:400});}
+  let data;
+  try{data=JSON.parse(Buffer.concat(parts).toString('utf8'));}
+  catch{fail(400,'JSON inválido');}
+  if(!data||typeof data!=='object'||Array.isArray(data))
+    fail(400,'Envie um objeto JSON válido');
+  return data;
 }
 function fail(status,message){throw Object.assign(Error(message),{status});}
 function validString(x,max=250){return typeof x==='string'&&x.trim().length>0&&x.length<=max;}
