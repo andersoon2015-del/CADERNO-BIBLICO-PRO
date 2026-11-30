@@ -34,6 +34,37 @@ async function refresh(){
     ['Recebimentos registrados',(receivedCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})],
     ['Pagamentos pendentes',(pendingCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})]
   ];
+  const attentionClients=el('attentionClients');
+  attentionClients.replaceChildren();
+  const nearExpiry=clients.filter(u=>u.active&&u.expires_at&&Date.parse(u.expires_at)<=week)
+    .sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at)).slice(0,6);
+  for(const u of nearExpiry){
+    const item=document.createElement('div');item.className='attention-item';
+    const name=document.createElement('strong');name.textContent=u.username;
+    const status=document.createElement('span');
+    status.textContent=Date.parse(u.expires_at)<=now?'Vencido':'Vence em '+new Date(u.expires_at).toLocaleDateString('pt-BR',{timeZone:'UTC'});
+    item.append(name,status);attentionClients.append(item);
+  }
+  if(!nearExpiry.length){
+    const empty=document.createElement('p');empty.className='small';
+    empty.textContent='Nenhum cliente com vencimento próximo nos registros exibidos.';
+    attentionClients.append(empty);
+  }
+  const attentionPayments=el('attentionPayments');
+  attentionPayments.replaceChildren();
+  const pendingRecords=payments.filter(p=>p.status==='pending').slice(0,6);
+  for(const p of pendingRecords){
+    const item=document.createElement('div');item.className='attention-item';
+    const name=document.createElement('strong');name.textContent=p.username;
+    const amount=document.createElement('span');
+    amount.textContent=(p.amount_cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    item.append(name,amount);attentionPayments.append(item);
+  }
+  if(!pendingRecords.length){
+    const empty=document.createElement('p');empty.className='small';
+    empty.textContent='Nenhum pagamento pendente entre os últimos 500 lançamentos.';
+    attentionPayments.append(empty);
+  }
   const metricRoot=el('metrics');metricRoot.replaceChildren();
   for(const [label,value] of metrics){
     const box=document.createElement('div');box.className='metric';
@@ -253,6 +284,9 @@ el('adminNav').addEventListener('click',event=>{
   if(button)openAdminSection(button.dataset.section);
 });
 el('goClients').addEventListener('click',()=>openAdminSection('clients'));
+document.querySelectorAll('[data-open-section]').forEach(button=>{
+  button.addEventListener('click',()=>openAdminSection(button.dataset.openSection));
+});
 
 el('loginForm').addEventListener('submit',async event=>{
   event.preventDefault();
