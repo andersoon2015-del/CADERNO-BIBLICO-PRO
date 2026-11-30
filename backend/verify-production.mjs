@@ -13,7 +13,8 @@ export function validateProductionOrigin(input) {
   if(isIP(url.hostname.replace(/^\[|\]$/g,'')) || url.hostname==='localhost' ||
      url.hostname.endsWith('.local') || url.hostname.endsWith('.internal') ||
      url.hostname.endsWith('.example') || url.hostname.endsWith('.test') ||
-     url.hostname.endsWith('.invalid')) {
+     url.hostname.endsWith('.invalid') ||
+     /(^|\.)example\.(com|org|net)$/.test(url.hostname)) {
     throw Error('O domínio deve ser público e definitivo');
   }
   return url.origin;
