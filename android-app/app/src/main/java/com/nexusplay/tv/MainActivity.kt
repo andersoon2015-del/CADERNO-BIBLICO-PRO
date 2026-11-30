@@ -290,7 +290,8 @@ private fun NexusPlayApp() {
     }
 
     if (playing != null) {
-        VideoScreen(playing!!, token ?: "", deviceId, onBack = { playing = null })
+        VideoScreen(playing!!, token ?: "", deviceId,
+            onBack = { playing = null }, onSessionExpired = { resetExpiredLogin() })
         return
     }
 
@@ -746,7 +747,8 @@ private fun CinemaHome(onSelect: (String) -> Unit, notice: String = "") {
 }
 
 @Composable
-private fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: () -> Unit) {
+private fun VideoScreen(entry: Entry, token: String, deviceId: String,
+    onBack: () -> Unit, onSessionExpired: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var sessionId by remember(entry.id) { mutableStateOf<String?>(null) }
     var approvedUrl by remember(entry.id) { mutableStateOf<String?>(null) }
@@ -759,7 +761,10 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: (
             val json = JSONObject(result)
             sessionId = json.getString("session_id")
             approvedUrl = json.getString("stream_url")
-        } catch (e: Exception) { playError = e.message ?: "Não foi possível iniciar" }
+        } catch (e: Exception) {
+            if (needsNewLogin(e)) onSessionExpired()
+            else playError = "Não foi possível iniciar a reprodução. Confira sua conexão e tente novamente."
+        }
     }
     // Heartbeat para manter a sessão válida enquanto o player está aberto.
     LaunchedEffect(sessionId) {
@@ -769,7 +774,8 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String, onBack: (
             try {
                 withContext(Dispatchers.IO) { request("/playback/$id/heartbeat", JSONObject(), token) }
             } catch (e: Exception) {
-                playError = "Sessão encerrada ou conexão perdida: ${e.message ?: "erro"}"
+                if (needsNewLogin(e)) onSessionExpired()
+                else playError = "Sessão de reprodução interrompida. Verifique a rede e tente novamente."
                 approvedUrl = null
                 break
             }
