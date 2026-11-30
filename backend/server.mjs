@@ -208,6 +208,18 @@ async function handler(req,res){
     await requireUser(req,true);const id=uuid(contentMatch[1]);
     await pool.query('DELETE FROM content WHERE id=$1',[id]);send(res,200,{ok:true});return;
   }
+  if(pathname==='/admin/finance/summary'&&method==='GET'){
+    await requireUser(req,true);
+    // Totais globais: não limitados aos últimos 500 pagamentos exibidos no painel.
+    const result=await pool.query(
+      "SELECT COUNT(*)::int AS total_records, "+
+      "COUNT(*) FILTER (WHERE status='paid')::int AS paid_records, "+
+      "COUNT(*) FILTER (WHERE status='pending')::int AS pending_records, "+
+      "COALESCE(SUM(amount_cents) FILTER (WHERE status='paid'),0)::text AS paid_cents, "+
+      "COALESCE(SUM(amount_cents) FILTER (WHERE status='pending'),0)::text AS pending_cents "+
+      "FROM payments");
+    send(res,200,result.rows[0]);return;
+  }
   if(pathname==='/admin/payments'&&method==='GET'){
     await requireUser(req,true);
     const r=await pool.query(
