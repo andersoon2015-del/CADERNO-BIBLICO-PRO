@@ -3,12 +3,12 @@
 # Não hospeda o painel, não publica portas e não cria usuários automaticamente.
 set -euo pipefail
 cd "$(dirname "$0")"
-ENV_FILE="\${1:-.env.production}"
+ENV_FILE="${1:-.env.production}"
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "Arquivo de ambiente não encontrado: $ENV_FILE" >&2
   exit 1
 fi
-if [[ "\${CONFIRM_PRODUCTION_MIGRATION:-}" != "SIM" ]]; then
+if [[ "${CONFIRM_PRODUCTION_MIGRATION:-}" != "SIM" ]]; then
   echo "Migração interrompida. Após preparar e verificar um backup externo," >&2
   echo "execute: CONFIRM_PRODUCTION_MIGRATION=SIM ./migrate-prod.sh $ENV_FILE" >&2
   exit 1
