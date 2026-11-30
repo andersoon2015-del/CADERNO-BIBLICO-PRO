@@ -40,6 +40,9 @@ Use somente canais e transmissões de teste autorizadas.
       a opção Tentar novamente, sem desconectar a conta inteira.
 - [ ] Abrir três reproduções simultâneas para a mesma conta: a terceira deve
       mostrar mensagem de limite de duas sessões e permitir voltar ao catálogo.
+- [ ] Reconectar a transmissão na mesma TV Box com a conta tendo duas TVs ativas:
+      a reconexão deve substituir a sessão anterior da própria TV, sem consumir
+      uma terceira vaga, e a outra TV deve continuar reproduzindo normalmente.
 
 ## Autenticação
 - [ ] Senha errada mostra mensagem de credenciais inválidas, sem expor token.
