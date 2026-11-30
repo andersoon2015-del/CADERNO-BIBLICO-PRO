@@ -48,6 +48,7 @@ jobs:
           node --check backend/integration.test.mjs
           node --check backend/payment.test.mjs
           node --check backend/renewal.test.mjs
+          node --check backend/admin-layout.test.mjs
       - name: Verificar sintaxe do iniciador PowerShell Windows
         shell: pwsh
         run: |
@@ -122,7 +123,7 @@ jobs:
           exit 1
       - name: Executar testes integrados
         working-directory: backend
-        run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs
+        run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs admin-layout.test.mjs
       - name: Verificar encerramento seguro por SIGTERM
         run: |
           pid="$(cat backend-test.pid)"
