@@ -21,9 +21,10 @@ function btn(label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;
 }
 async function refresh(){
-  const [summary,contents,users,plans,payments,renewals,financeSummary]=await Promise.all([
+  const [summary,contents,users,plans,payments,renewals,financeSummary,monthlyFinance]=await Promise.all([
     api('/admin/summary'),api('/admin/content'),api('/admin/users'),api('/admin/plans'),
-    api('/admin/payments'),api('/admin/renewals'),api('/admin/finance/summary')]);
+    api('/admin/payments'),api('/admin/renewals'),api('/admin/finance/summary'),
+    api('/admin/finance/monthly')]);
   el('summary').textContent=summary.users+' usuários • '+summary.contents+
     ' conteúdos • '+summary.active_sessions+' reproduções ativas';
   lastDashboardData={users,payments};
@@ -78,6 +79,28 @@ async function refresh(){
     const strong=document.createElement('strong');strong.textContent=value;
     const caption=document.createElement('span');caption.textContent=label;
     box.append(strong,caption);metricRoot.append(box);
+  }
+  const monthlyRoot=el('monthlyFinance');
+  monthlyRoot.replaceChildren();
+  const monthsMax=monthlyFinance.reduce((max,m)=>{
+    const amount=BigInt(m.cents);
+    return amount>max?amount:max;
+  },0n);
+  for(const month of monthlyFinance){
+    const container=document.createElement('div');container.className='monthly-bar';
+    const amount=BigInt(month.cents);
+    const amountLabel=document.createElement('span');
+    amountLabel.className='monthly-bar-value';amountLabel.textContent=formatCents(month.cents);
+    const track=document.createElement('div');track.className='monthly-bar-track';
+    const fill=document.createElement('div');fill.className='monthly-bar-fill';
+    const percent=monthsMax===0n?0:Number(amount*100n/monthsMax);
+    fill.style.height=Math.min(100,Math.max(0,percent))+'%';
+    track.append(fill);
+    const title=document.createElement('span');title.className='monthly-bar-label';
+    const [year,monthNumber]=month.month.split('-').map(Number);
+    title.textContent=new Date(Date.UTC(year,monthNumber-1,1)).toLocaleDateString('pt-BR',{timeZone:'UTC',month:'short'});
+    container.title=month.month+': '+formatCents(month.cents)+' em '+month.records+' pagamentos';
+    container.append(amountLabel,track,title);monthlyRoot.append(container);
   }
   el('contents').replaceChildren();
   for(const c of contents){
