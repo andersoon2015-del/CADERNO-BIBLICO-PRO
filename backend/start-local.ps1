@@ -1,6 +1,18 @@
 # Nexus Play - inicializacao local no Windows com Docker Desktop.
 # Execute no PowerShell: powershell -ExecutionPolicy Bypass -File .\start-local.ps1
+param(
+  [switch]$EnableLanTest
+)
 $ErrorActionPreference = 'Stop'
+if ($EnableLanTest) {
+  Write-Warning 'TESTE LOCAL APENAS: a API ficara exposta em todas as interfaces da rede usando HTTP sem criptografia.'
+  Write-Warning 'Use apenas clientes ficticios numa rede privada confiavel. Nunca exponha a porta 4000 a internet.'
+  $decision=Read-Host 'Para prosseguir, digite SIM'
+  if ($decision -cne 'SIM') { throw 'Acesso pela rede cancelado.' }
+  $env:NEXUS_API_BIND_IP='0.0.0.0'
+} else {
+  $env:NEXUS_API_BIND_IP='127.0.0.1'
+}
 Set-Location $PSScriptRoot
 function New-RandomHex([int]$bytes) {
   $data = New-Object byte[] $bytes
@@ -69,3 +81,12 @@ Write-Host 'Painel: http://localhost:4000/admin'
 Write-Host "Usuario: $adminUsername"
 Write-Host 'Senha: a que voce acabou de escolher.'
 Write-Host 'Para parar: docker compose down'
+
+if ($EnableLanTest) {
+  Write-Host ''
+  Write-Host 'TV BOX / ANDROID DEBUG — somente rede local de testes' -ForegroundColor Yellow
+  Write-Host 'No campo Endereco da API use http://IP-DO-SEU-PC:4000'
+  Write-Host 'Descubra o IPv4 do PC com: ipconfig'
+  Write-Host 'A TV e o computador devem estar na mesma rede; o firewall pode exigir ajuste.'
+  Write-Host 'NUNCA use contas reais ou dados confidenciais nesse modo HTTP.'
+}
