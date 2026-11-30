@@ -27,6 +27,12 @@ if [[ ! -s "$TMP" ]]; then
   echo "Backup vazio, operação interrompida." >&2
   exit 1
 fi
+# O arquivo só ganha o nome definitivo após pg_restore validar o formato
+# custom do PostgreSQL. O arquivo temporário é apagado em qualquer erro.
+if ! docker run --rm -i postgres:16-alpine pg_restore --list < "$TMP" >/dev/null; then
+  echo "Backup inválido: não foi possível ler o arquivo PostgreSQL." >&2
+  exit 1
+fi
 
 NOW="$(date -u +%Y%m%dT%H%M%SZ)"
 TARGET="$BACKUP_DIR/nexus-play-$NOW-$$.dump"
