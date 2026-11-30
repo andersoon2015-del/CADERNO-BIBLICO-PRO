@@ -152,6 +152,8 @@ private fun NexusPlayApp() {
     var token by remember { mutableStateOf<String?>(null) }
     var demoMode by remember { mutableStateOf(false) }
     var isLoggingIn by remember { mutableStateOf(false) }
+    var isTestingServer by remember { mutableStateOf(false) }
+    var serverTestMessage by remember { mutableStateOf("") }
     var isRefreshing by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<Entry>>(emptyList()) }
@@ -243,6 +245,22 @@ private fun NexusPlayApp() {
             serverUrl = serverUrl,
             onServerUrlChange = { serverUrl = it },
             loading = isLoggingIn,
+            testingServer = isTestingServer,
+            serverTestMessage = serverTestMessage,
+            onTestServer = {
+                val address = serverUrl.trim().trimEnd('/')
+                val url = runCatching { URL(address) }.getOrNull()
+                if (url == null || url.host.isNullOrBlank() ||
+                    (url.protocol != "https" && url.protocol != "http") ||
+                    url.userInfo != null || url.query != null || url.ref != null ||
+                    (url.path.isNotEmpty() && url.path != "/")) {
+                    serverTestMessage = "Endereço inválido. Verifique o IP e a porta."
+                } else {
+                    currentApiBaseUrl = address
+                    serverTestMessage = ""
+                    isTestingServer = true
+                }
+            },
             error = errorMessage,
             onUsernameChange = { username = it },
             onPasswordChange = { password = it },
@@ -272,6 +290,19 @@ private fun NexusPlayApp() {
                 errorMessage = ""
             }
         )
+        LaunchedEffect(isTestingServer) {
+            if (!isTestingServer) return@LaunchedEffect
+            try {
+                val result = withContext(Dispatchers.IO) { request("/ready") }
+                serverTestMessage = if (JSONObject(result).optBoolean("ready", false))
+                    "Servidor conectado e banco de dados disponível."
+                else "Servidor respondeu, mas o banco ainda não está pronto."
+            } catch (_: Exception) {
+                serverTestMessage = "Sem conexão. Confira IP, porta, rede e se o servidor está ligado."
+            } finally {
+                isTestingServer = false
+            }
+        }
         LaunchedEffect(isLoggingIn) {
             if (!isLoggingIn) return@LaunchedEffect
             try {
@@ -395,6 +426,9 @@ private fun LoginScreen(
     serverUrl: String,
     onServerUrlChange: (String) -> Unit,
     loading: Boolean,
+    testingServer: Boolean,
+    serverTestMessage: String,
+    onTestServer: () -> Unit,
     error: String,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -461,6 +495,16 @@ private fun LoginScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onTestServer,
+                    enabled = !loading && !testingServer,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (testingServer) "Verificando servidor..." else "Testar conexão com o servidor") }
+                if (serverTestMessage.isNotBlank()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(serverTestMessage, color = Color(0xFFACD6F6), fontSize = 12.sp)
+                }
             }
             if (error.isNotBlank()) {
                 Spacer(Modifier.height(9.dp))
