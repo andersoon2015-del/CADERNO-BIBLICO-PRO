@@ -63,6 +63,13 @@ private val cardColor = Color(0xFF152849)
 // A versão release usa exclusivamente o endpoint HTTPS incorporado na compilação.
 @Volatile private var currentApiBaseUrl = BuildConfig.API_BASE_URL
 
+data class AccountDetails(
+    val username: String,
+    val planName: String,
+    val expiresAt: String?,
+    val active: Boolean
+)
+
 data class Entry(
     val id: String,
     val title: String,
@@ -168,6 +175,10 @@ private fun NexusPlayApp() {
     var playing by remember { mutableStateOf<Entry?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var activeUsername by remember { mutableStateOf("") }
+    var accountDetails by remember { mutableStateOf<AccountDetails?>(null) }
+    var accountLoading by remember { mutableStateOf(false) }
+    var accountError by remember { mutableStateOf("") }
+    var accountReload by remember { mutableIntStateOf(0) }
     val deviceId = remember {
         val prefs = context.getSharedPreferences("nexus_device", android.content.Context.MODE_PRIVATE)
         prefs.getString("device_id", null) ?: UUID.randomUUID().toString().also {
@@ -219,6 +230,34 @@ private fun NexusPlayApp() {
         } catch (_: Exception) { /* O catálogo continua acessível se os favoritos falharem. */ }
     }
 
+    LaunchedEffect(token, category, accountReload) {
+        if (category != "profile" || token == null) return@LaunchedEffect
+        if (demoMode) {
+            accountDetails = AccountDetails("Demonstração", "Plano ilustrativo", null, true)
+            accountError = ""
+            accountLoading = false
+            return@LaunchedEffect
+        }
+        accountLoading = true
+        accountError = ""
+        try {
+            val data = withContext(Dispatchers.IO) { request("/account", token = token) }
+            val account = JSONObject(data)
+            accountDetails = AccountDetails(
+                account.optString("username"),
+                account.optString("plan_name").takeUnless { it.isBlank() || it == "null" }
+                    ?: "Sem plano atribuído",
+                account.optString("expires_at").takeUnless { it.isBlank() || it == "null" },
+                account.optBoolean("active", false)
+            )
+        } catch (_: Exception) {
+            accountDetails = null
+            accountError = "Não foi possível consultar sua conta. Verifique a conexão ou entre novamente."
+        } finally {
+            accountLoading = false
+        }
+    }
+
     if (playing != null) {
         VideoScreen(playing!!, token ?: "", deviceId, onBack = { playing = null })
         return
@@ -228,13 +267,35 @@ private fun NexusPlayApp() {
     if (token != null && category == "home") {
         CinemaHome(onSelect = { selected ->
             when (selected) {
-                "profile" -> { token = null; demoMode = false; entries = emptyList(); recentIds = emptyList(); activeUsername = ""; category = "home"; errorMessage = "" }
+                "profile" -> { accountDetails = null; accountError = ""; accountReload++; category = "profile" }
                 "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
                 "history", "search" -> { category = selected; catalogQuery = ""; errorMessage = "" }
                 "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
                 else -> { category = selected; catalogQuery = ""; errorMessage = "" }
             }
         }, notice = if (demoMode) "MODO DEMONSTRAÇÃO • Sem transmissão real" else errorMessage)
+        return
+    }
+
+    if (token != null && category == "profile") {
+        AccountScreen(
+            account = accountDetails,
+            isLoading = accountLoading,
+            error = accountError,
+            demo = demoMode,
+            onBack = { category = "home" },
+            onRefresh = { accountReload++ },
+            onLogout = {
+                token = null
+                demoMode = false
+                entries = emptyList()
+                recentIds = emptyList()
+                activeUsername = ""
+                accountDetails = null
+                category = "home"
+                errorMessage = ""
+            }
+        )
         return
     }
 
@@ -418,6 +479,48 @@ private val demoEntries = listOf(
     Entry("demo-series-1", "Mistérios do Espaço", "series", "Série ilustrativa para conhecer as telas.", false),
     Entry("demo-anime-1", "Lendas do Amanhã", "anime", "Anime fictício de demonstração.", false)
 )
+
+@Composable
+private fun AccountScreen(
+    account: AccountDetails?,
+    isLoading: Boolean,
+    error: String,
+    demo: Boolean,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().background(background).padding(36.dp),
+        verticalArrangement = Arrangement.spacedBy(17.dp)
+    ) {
+        Text("MINHA CONTA", color = accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        if (demo) Text("MODO DEMONSTRAÇÃO — Informações ilustrativas.", color = Color(0xFFB8CBE9))
+        if (isLoading) CircularProgressIndicator(color = accent)
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFFB0B0))
+        if (account != null) {
+            Column(
+                Modifier.fillMaxWidth().background(cardColor, RoundedCornerShape(18.dp))
+                    .padding(26.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                Text("Usuário: ${account.username}", color = Color.White, fontSize = 20.sp)
+                Text("Plano: ${account.planName}", color = Color.White, fontSize = 18.sp)
+                val expiry = account.expiresAt?.take(10) ?: "Sem vencimento definido"
+                Text("Validade: $expiry", color = Color.White, fontSize = 18.sp)
+                Text(if (account.active) "Conta ativa" else "Conta inativa",
+                    color = if (account.active) Color(0xFF7CF0B8) else Color(0xFFFFB0B0))
+                Text("Pagamentos e renovações são realizados manualmente pelo administrador.",
+                    color = Color(0xFFB8CBE9), fontSize = 13.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+            OutlinedButton(onClick = onBack) { Text("Voltar ao início") }
+            OutlinedButton(onClick = onRefresh, enabled = !isLoading) { Text("Atualizar dados") }
+            Button(onClick = onLogout) { Text("Sair da conta") }
+        }
+    }
+}
 
 @Composable
 private fun LoginScreen(
