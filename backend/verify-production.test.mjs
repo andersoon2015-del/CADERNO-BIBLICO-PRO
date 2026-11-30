@@ -26,7 +26,7 @@ const mock=(overrides={})=>async(url,opts)=>{
 
 test('aceita apenas origem HTTPS pública sem caminhos ou credenciais',()=>{
   assert.equal(validateProductionOrigin(domain+'/'),domain);
-  for(const value of ['http://api.nexusplay.com.br','https://localhost',
+  for(const value of ['http://api.nexusplay.com.br','https://localhost','https://192.168.1.20',
     'https://api.example.com','https://api.nexusplay.com.br/admin',
     'https://admin:secret@api.nexusplay.com.br',
     'https://api.nexusplay.com.br:8443','https://api.nexusplay.com.br/?token=foo']){
