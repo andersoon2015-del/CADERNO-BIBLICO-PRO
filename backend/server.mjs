@@ -220,6 +220,22 @@ async function handler(req,res){
       "FROM payments");
     send(res,200,result.rows[0]);return;
   }
+  if(pathname==='/admin/finance/monthly'&&method==='GET'){
+    await requireUser(req,true);
+    const result=await pool.query(
+      "WITH months AS ("+
+      " SELECT generate_series(date_trunc('month',NOW()) - INTERVAL '5 months',"+
+      " date_trunc('month',NOW()),INTERVAL '1 month') AS month"+
+      "), totals AS ("+
+      " SELECT date_trunc('month',paid_at) AS month,SUM(amount_cents)::bigint AS cents,"+
+      " COUNT(*)::int AS records FROM payments"+
+      " WHERE status='paid' AND paid_at>=date_trunc('month',NOW())-INTERVAL '5 months'"+
+      " GROUP BY 1"+
+      ") SELECT to_char(m.month,'YYYY-MM') AS month,"+
+      " COALESCE(t.cents,0)::text AS cents,COALESCE(t.records,0)::int AS records"+
+      " FROM months m LEFT JOIN totals t ON m.month=t.month ORDER BY m.month");
+    send(res,200,result.rows);return;
+  }
   if(pathname==='/admin/payments'&&method==='GET'){
     await requireUser(req,true);
     const r=await pool.query(
