@@ -425,6 +425,9 @@ private fun NexusPlayApp() {
         return
     }
 
+    // Ao entrar no catálogo ou retornar do player, o controle remoto encontra o botão Voltar.
+    val catalogBackFocus = remember(category) { FocusRequester() }
+    LaunchedEffect(category) { catalogBackFocus.requestFocus() }
     Column(Modifier.fillMaxSize().background(background).padding(28.dp)) {
         run {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -434,7 +437,17 @@ private fun NexusPlayApp() {
             Spacer(Modifier.height(18.dp))
             run {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    OutlinedButton(onClick = { category = "home" }) { Text("← Início") }
+                    var catalogBackFocused by remember { mutableStateOf(false) }
+                    OutlinedButton(
+                        onClick = { category = "home" },
+                        modifier = Modifier.focusRequester(catalogBackFocus)
+                            .onFocusChanged { catalogBackFocused = it.isFocused }
+                            .border(
+                                if (catalogBackFocused) 3.dp else 0.dp,
+                                if (catalogBackFocused) Color.Cyan else Color.Transparent,
+                                RoundedCornerShape(12.dp)
+                            )
+                    ) { Text("Voltar ao início") }
                     Text(when (category) { "live" -> "TV ao vivo"; "movie" -> "Filmes"; "series" -> "Séries"; "anime" -> "Animes"; "favorites" -> "Favoritos"; "history" -> "Recentes"; "search" -> "Busca geral"; else -> "Catálogo" }, color = Color.White, style = MaterialTheme.typography.headlineMedium)
                 }
                 Spacer(Modifier.height(12.dp))
@@ -557,8 +570,20 @@ private fun AccountScreen(
                     color = Color(0xFFB8CBE9), fontSize = 13.sp)
             }
         }
+        val profileBackFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { profileBackFocus.requestFocus() }
         Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-            OutlinedButton(onClick = onBack) { Text("Voltar ao início") }
+            var backFocused by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier.focusRequester(profileBackFocus)
+                    .onFocusChanged { backFocused = it.isFocused }
+                    .border(
+                        if (backFocused) 3.dp else 0.dp,
+                        if (backFocused) Color.Cyan else Color.Transparent,
+                        RoundedCornerShape(12.dp)
+                    )
+            ) { Text("Voltar ao início") }
             OutlinedButton(onClick = onRefresh, enabled = !isLoading) { Text("Atualizar dados") }
             Button(onClick = onLogout) { Text("Sair da conta") }
         }
@@ -808,11 +833,23 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
     }
 
     val stream = approvedUrl
+    val playerBackFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { playerBackFocus.requestFocus() }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onBack) { Text("Voltar") }
+            var playerBackFocused by remember { mutableStateOf(false) }
+            Button(
+                onClick = onBack,
+                modifier = Modifier.focusRequester(playerBackFocus)
+                    .onFocusChanged { playerBackFocused = it.isFocused }
+                    .border(
+                        if (playerBackFocused) 3.dp else 0.dp,
+                        if (playerBackFocused) Color.Cyan else Color.Transparent,
+                        RoundedCornerShape(12.dp)
+                    )
+            ) { Text("Voltar") }
             Text(entry.title, color = Color.White, maxLines = 1)
         }
         when {
