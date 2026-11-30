@@ -77,6 +77,12 @@ dialog::backdrop{background:#0b1a35a8}
 .subtle-button{background:#eef0ff;color:#4149ba;border-color:#dfe2ff}
 .subtle-button:hover{background:#dfe2ff;color:#4149ba}
 @media(max-width:1050px){.overview-details{grid-template-columns:1fr}}
+.monthly-finance{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:176px;padding:12px 0}
+.monthly-bar{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:7px;min-width:0}
+.monthly-bar-track{height:92px;width:min(100%,74px);display:flex;align-items:end;border-radius:9px;background:#f1f2fb;overflow:hidden}
+.monthly-bar-fill{width:100%;min-height:0;background:linear-gradient(#8d94ff,#5258db);border-radius:8px 8px 0 0}
+.monthly-bar-label{font-size:12px;color:#66768b;font-weight:700}.monthly-bar-value{font-size:11px;color:#25334d;font-weight:700;text-align:center;overflow-wrap:anywhere}
+@media(max-width:760px){.monthly-finance{gap:5px}.monthly-bar-value{font-size:10px}.monthly-bar-label{font-size:10px}}
 </style></head><body><svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
 <symbol id="nx-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="nx-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2M16 5.5a3 3 0 0 1 0 5.8M17.5 14a5 5 0 0 1 3 4.6V20"/></symbol>
@@ -103,6 +109,7 @@ dialog::backdrop{background:#0b1a35a8}
 <section id="overview" class="workspace-section current">
 <div class="hero"><div><div class="eyebrow">GESTÃO · NEXUS PLAY</div><h1>Controle total.<br>Em um só lugar.</h1><p>Clientes, planos, conteúdos e recebimentos exclusivamente manuais.</p><button id="goClients" type="button" class="hero-button">Gerenciar clientes</button></div><div class="hero-visual"><span>SUA OPERAÇÃO</span><strong>Visão 360°</strong><span>Clientes · Planos · Finanças</span></div></div>
 <div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="panel"><h2>Recebimentos por mês</h2><p class="small">Últimos seis meses, contabilizando apenas pagamentos marcados manualmente como recebidos. Não representa conciliação bancária.</p><div id="monthlyFinance" class="monthly-finance" aria-label="Histórico mensal de recebimentos manuais"></div></div>
 <div class="overview-details">
 <div class="panel"><h2>Clientes que precisam de atenção</h2><p class="small">Contas vencidas ou que vencem em até sete dias.</p><div id="attentionClients" class="attention-list" aria-live="polite"></div><button type="button" class="subtle-button" data-open-section="clients">Ver todos os clientes</button></div>
 <div class="panel"><h2>Pagamentos pendentes</h2><p class="small">Registros lançados e ainda não confirmados manualmente.</p><div id="attentionPayments" class="attention-list" aria-live="polite"></div><button type="button" class="subtle-button" data-open-section="finance">Ver pagamentos manuais</button></div>
