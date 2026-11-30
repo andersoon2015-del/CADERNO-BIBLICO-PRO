@@ -313,3 +313,22 @@ Os filtros e os CSVs funcionam no navegador do administrador,
 sem enviar dados a provedores de analytics ou planilhas externos.
 Proteja também os arquivos CSV exportados porque contêm informações
 de clientes. Não existe faturamento/renovação automática.
+
+## Novo painel administrativo — Command Center
+
+O painel **real** em `/admin` agora usa a identidade visual aprovada
+(Command Center): menu lateral azul-marinho com ícones SVG internos para
+Visão geral, Clientes, Planos, Pagamentos manuais, Conteúdos e Renovações;
+destaque roxo no painel, tabelas e ações administrativas existentes.
+
+Depois de entrar com uma conta administradora, escolha uma seção no
+menu lateral. A visão geral utiliza dados obtidos da API autenticada,
+incluindo alertas de clientes vencidos/que vencem nos próximos sete dias
+e pagamentos ainda pendentes de confirmação. Não são dados fictícios
+nem um gráfico decorativo. Os lançamentos financeiros exibidos são
+limitados à última página de 500 registros da API.
+
+A prévia pública do estilo continua **separada**, em
+https://nexus-play-command-center.vercel.app/ e contém exclusivamente
+dados de demonstração. Não utilize credenciais do painel real nela.
+Nenhuma alteração visual acrescenta cobrança ou renovação automática.
