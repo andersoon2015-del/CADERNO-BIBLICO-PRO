@@ -857,8 +857,20 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
                 Modifier.fillMaxWidth().padding(26.dp),
                 verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
+                val retryFocus = remember { FocusRequester() }
+                var retryFocused by remember { mutableStateOf(false) }
+                LaunchedEffect(playError) { retryFocus.requestFocus() }
                 Text(playError, color = Color(0xFFFFB0B0))
-                Button(onClick = { authorizationAttempt++ }) { Text("Tentar novamente") }
+                Button(
+                    onClick = { authorizationAttempt++ },
+                    modifier = Modifier.focusRequester(retryFocus)
+                        .onFocusChanged { retryFocused = it.isFocused }
+                        .border(
+                            if (retryFocused) 3.dp else 0.dp,
+                            if (retryFocused) Color.Cyan else Color.Transparent,
+                            RoundedCornerShape(12.dp)
+                        )
+                ) { Text("Tentar novamente") }
             }
             stream == null -> Row(Modifier.padding(26.dp),
                 horizontalArrangement = Arrangement.spacedBy(15.dp),
@@ -932,9 +944,23 @@ private fun PlayerContent(stream: String) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
+                val mediaRetryFocus = remember { FocusRequester() }
+                var mediaRetryFocused by remember { mutableStateOf(false) }
+                LaunchedEffect(playbackError) {
+                    if (playbackError) mediaRetryFocus.requestFocus()
+                }
                 Text("O vídeo não pôde ser reproduzido. Confira a rede.",
                     color = Color.White)
-                Button(onClick = { retry++ }) { Text("Tentar novamente") }
+                Button(
+                    onClick = { retry++ },
+                    modifier = Modifier.focusRequester(mediaRetryFocus)
+                        .onFocusChanged { mediaRetryFocused = it.isFocused }
+                        .border(
+                            if (mediaRetryFocused) 3.dp else 0.dp,
+                            if (mediaRetryFocused) Color.Cyan else Color.Transparent,
+                            RoundedCornerShape(12.dp)
+                        )
+                ) { Text("Tentar novamente") }
             }
         }
     }
