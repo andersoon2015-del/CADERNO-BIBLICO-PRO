@@ -1,4 +1,4 @@
-# Nexus Play — checklist para teste na TV Box (Android TV 0.1.7)
+# Nexus Play — checklist para teste na TV Box (Android TV 0.1.8)
 
 Este checklist é para testar o APK de **debug** em aparelhos controlados
 pelo responsável pelo Nexus Play. A API real ainda não está publicada.
@@ -34,6 +34,12 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Pressionar OK em `Tentar novamente` permite nova tentativa.
 - [ ] Encerrar o player libera a sessão; após queda brusca de rede o backend
       deve expirar a sessão em até 90 segundos.
+- [ ] Pressionar Home do controle remoto durante a reprodução pausa o áudio/vídeo;
+      ao retornar ao Nexus Play, a reprodução pode continuar se a sessão estiver válida.
+- [ ] Simular expiração da sessão de vídeo com login ainda válido: deve aparecer
+      a opção Tentar novamente, sem desconectar a conta inteira.
+- [ ] Abrir três reproduções simultâneas para a mesma conta: a terceira deve
+      mostrar mensagem de limite de duas sessões e permitir voltar ao catálogo.
 
 ## Autenticação
 - [ ] Senha errada mostra mensagem de credenciais inválidas, sem expor token.
