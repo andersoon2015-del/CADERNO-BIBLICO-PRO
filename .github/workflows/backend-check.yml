@@ -44,6 +44,8 @@ jobs:
           node --check backend/server.mjs
           node --check backend/auth.mjs
           node --check backend/bootstrap-admin.mjs
+          node --check backend/admin-bootstrap-config.mjs
+          node --check backend/admin-bootstrap-config.test.mjs
           node --check backend/admin.js
           node --check backend/integration.test.mjs
           node --check backend/payment.test.mjs
@@ -58,6 +60,7 @@ jobs:
         run: |
           node --test backend/production-preflight.test.mjs
           node --test backend/verify-production.test.mjs
+          node --test backend/admin-bootstrap-config.test.mjs
           bash -n backend/migrate-prod.sh
           bash -n backend/deploy-prod.sh
           if NEXUS_ENV_FILE=arquivo-que-nao-existe.env bash backend/deploy-prod.sh >/dev/null 2>&1; then
@@ -144,6 +147,19 @@ jobs:
       - name: Criar administrador de teste
         working-directory: backend
         run: node bootstrap-admin.mjs
+      - name: Verificar bloqueio de administrador existente e promoção indevida
+        working-directory: backend
+        run: |
+          if node bootstrap-admin.mjs >/dev/null 2>&1; then
+            echo "Repetição sem autorização deveria falhar"; exit 1
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO users(id,username,password_hash,role) VALUES('00000000-0000-4000-8000-000000000099','viewer_guard_ci','hash-placeholder','viewer')"
+          if NEXUS_ADMIN_USERNAME=viewer_guard_ci node bootstrap-admin.mjs >/dev/null 2>&1; then
+            echo "Não pode promover viewer para admin"; exit 1
+          fi
+          test "$(psql "$DATABASE_URL" -Atc "SELECT role FROM users WHERE username='viewer_guard_ci'")" = "viewer"
+          CONFIRM_ADMIN_PASSWORD_RESET=SIM node bootstrap-admin.mjs
+          test "$(psql "$DATABASE_URL" -Atc "SELECT token_version FROM users WHERE username='admin_ci'")" = "1"
       - name: Iniciar API de teste
         working-directory: backend
         run: |
