@@ -332,3 +332,24 @@ A prévia pública do estilo continua **separada**, em
 https://nexus-play-command-center.vercel.app/ e contém exclusivamente
 dados de demonstração. Não utilize credenciais do painel real nela.
 Nenhuma alteração visual acrescenta cobrança ou renovação automática.
+
+## Relatório financeiro manual — totais globais e seis meses
+
+O painel Command Center mostra registros de recebimentos informados
+manualmente pelo administrador. **O sistema não cobra, não renova
+automaticamente e não faz conciliação bancária.**
+
+- `GET /admin/finance/summary`: autenticado e exclusivo a administradores.
+  Traz quantidades e somas em centavos de todos os lançamentos
+  `paid` e `pending`; não depende do limite de 500 linhas da tabela.
+  Valores monetários são retornados em texto decimal para evitar
+  perdas de precisão no JavaScript.
+- `GET /admin/finance/monthly`: últimos seis meses (incluindo o atual),
+  agregados por `paid_at` e somente status `paid`. Meses sem recebimentos
+  aparecem com zero. O gráfico da visão geral usa esses resultados reais
+  do banco e não envia informações a serviços externos.
+
+**Importante:** `paid` significa que alguém marcou o registro como
+recebido; não é confirmação por PIX/banco. O histórico e os arquivos CSV
+de pagamentos continuam exibindo no máximo os 500 registros mais recentes.
+Ações e permissões de clientes não mudaram.
