@@ -353,3 +353,44 @@ automaticamente e não faz conciliação bancária.**
 recebido; não é confirmação por PIX/banco. O histórico e os arquivos CSV
 de pagamentos continuam exibindo no máximo os 500 registros mais recentes.
 Ações e permissões de clientes não mudaram.
+
+## Publicação em servidor Linux — verificação segura (ainda não executada)
+
+A implantação real continua **pendente**. Para o ambiente de produção com
+PostgreSQL em Docker Compose, Caddy e HTTPS, são necessários um domínio real,
+um servidor Linux controlado, portas 80/443 e um processo de backups externos.
+
+1. Crie `.env.production` localmente com base em
+   `.env.production.example`; jamais registre esse arquivo no GitHub.
+   Use senha do banco aleatória com pelo menos 20 caracteres e uma chave
+   `NEXUS_JWT_SECRET` **diferente**, aleatória, com 48 bytes ou mais.
+   Uma senha que tenha `@`, `:`, `/`, `%` ou símbolos reservados deve
+   ser corretamente percent-encoded apenas dentro de `DATABASE_URL`.
+2. No diretório `backend`, com **Node 22 ou superior**, execute
+   `node --env-file=.env.production production-preflight.mjs`.
+   A verificação não imprime credenciais e recusa domínios de teste,
+   valores de exemplo, senhas inadequadas ou configuração incompatível.
+   Essa verificação **não testa** posse de domínio, DNS ou a rede.
+3. Antes do primeiro uso com um banco novo, confira
+   `docker compose --env-file .env.production -f compose.prod.yaml config`.
+   O arquivo `schema.sql` será aplicado **somente ao criar um volume novo**
+   do PostgreSQL. Se o banco já existe, a montagem do schema não reaplica
+   alterações automaticamente.
+4. Depois de iniciar o banco de forma controlada e guardar **backup externo**
+   testado, execute `CONFIRM_PRODUCTION_MIGRATION=SIM bash migrate-prod.sh`
+   para criar uma cópia local adicional validada e aplicar as migrações
+   SQL 001 a 004 idempotentemente. A execução não cria cobranças nem usuários.
+   Ela interrompe em qualquer erro e **não equivale a migração transacional
+   de toda a sequência**: tenha um plano de restauração.
+5. Suba API e Caddy com a configuração revisada, confirme a resposta HTTPS
+   de `/ready`, o login administrativo e o funcionamento no aplicativo.
+   Não abra PostgreSQL ou a API diretamente para a internet. Use apenas
+   o proxy HTTPS. Configure backups criptografados fora do servidor, alertas,
+   firewall, atualizações de segurança e teste de restauração.
+6. O admin inicial é criado separadamente e com uma senha forte;
+   não use senhas fictícias, exemplos deste repositório nem credenciais
+   enviadas em conversas. **A publicação comercial não foi realizada.**
+
+O `migrate-prod.sh` exige confirmação explícita, valida configurações e
+produz um backup local protegido antes de executar SQL. Esse backup não
+substitui um backup externo nem uma política de retenção.
