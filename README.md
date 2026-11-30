@@ -1,1 +1,84 @@
-# NEXUS-PLAY
+# NEXUS PLAY
+
+Aplicativo Android TV de demonstração e painel administrativo web para
+gerenciamento de clientes e de conteúdos de distribuição autorizada.
+
+**Estado:** projeto em desenvolvimento. O código do backend é validado por CI;
+não há servidor público de produção, nem conteúdo real incluído, nem APK
+comercial assinado. **Pagamentos e renovações são exclusivamente manuais.**
+
+## Quero ver como funciona
+
+### 1. Prévia navegável do painel (sem servidor)
+
+O arquivo [docs/index.html](docs/index.html) funciona no navegador sem
+login e contém **somente dados fictícios**. Use-o para conhecer
+o painel de clientes, planos, pagamentos manuais, relatórios e visual
+representativo da TV. Ele não acessa o banco do projeto e não cobra ninguém.
+
+GitHub Pages: depois de ativar **Settings → Pages → Build and deployment →
+Source: GitHub Actions**, execute em **Actions** o fluxo
+"Publicar demonstração Nexus Play (sem dados reais)".
+A URL prevista para a demonstração será
+`https://andersoon2015-del.github.io/NEXUS-PLAY/`.
+**Essa URL só deve ser usada após a publicação obter status Success.**
+O token da automação do GitHub não tem permissão para habilitar Pages sozinho;
+por isso é necessário ativar a opção no repositório uma única vez.
+
+### 2. Abrir o painel VERDADEIRO no Windows
+
+1. Instale e inicie o **Docker Desktop**.
+2. Baixe este repositório e entre na pasta `backend` pelo PowerShell.
+3. Execute `powershell -ExecutionPolicy Bypass -File .\start-local.ps1`.
+4. Siga as instruções para criar usuário e senha de administrador.
+5. Acesse `http://localhost:4000/admin` no **mesmo computador**.
+
+A aplicação real usa PostgreSQL, API HTTP local e sessão de administrador.
+`localhost` não é um site público. O script foi preparado para Windows,
+mas o ambiente Windows/Docker ainda requer teste num computador real.
+A implantação pública exige domínio e HTTPS.
+
+### 3. Testar o aplicativo Android TV
+
+Os fluxos de build estão em **Actions**:
+- [APK de teste (debug)](../../actions/workflows/android-tv-debug.yml);
+- [Validação release (não assinada)](../../actions/workflows/android-release-check.yml).
+
+Abra uma execução concluída com sucesso e baixe o artefato
+`nexus-play-android-tv-debug`. Os APKs debug são apenas para testes,
+não para distribuir comercialmente.
+
+A versão debug inclui **Explorar demonstração**, sem acesso a vídeos
+reais, e um campo de **Endereço da API (teste)** na tela de login.
+Para emulador Android use `http://10.0.2.2:4000`; para testar outra
+máquina/TV Box, use um endereço HTTPS de teste acessível ao dispositivo.
+O Compose local liga a API apenas ao próprio computador por padrão,
+e portanto **não** é acessível por outras TVs sem uma configuração
+de rede/proxy própria. Não exponha credenciais administrativas por HTTP
+aberto na rede nem publique a porta 4000 na internet.
+
+A tela inicial aprovada do app contém quatro botões grandes:
+**TV ao vivo, Filmes, Séries, Animes**, fundo cinematográfico com
+projetor, rolos de filme, película e pipoca.
+
+## Funções existentes
+- Autenticação e permissões de administrador/cliente;
+- Gestão de clientes, vencimentos, planos e senhas;
+- Renovação de acesso e lançamentos financeiros **manuais**;
+- Histórico de pagamentos e renovações;
+- Catálogo de conteúdos autorizados e favoritos;
+- Reprodução autorizada via API e Media3 no Android;
+- Dashboard com filtros, relatórios CSV e indicadores;
+- Backups manuais e teste de restauração em CI;
+- Docker, PostgreSQL e configuração de referência HTTPS com Caddy.
+
+## Pendente antes do uso comercial
+- Hospedagem HTTPS real e banco de produção;
+- Backup externo, monitoramento, auditoria e testes de recuperação;
+- Revisão de segurança e testes completos em TV Box real;
+- Conteúdos com licença de distribuição;
+- APK de produção devidamente assinado;
+- Testes operacionais e administrativos.
+
+Veja [backend/README.md](backend/README.md) e
+[android-app/RELEASE.md](android-app/RELEASE.md) para instruções técnicas.
