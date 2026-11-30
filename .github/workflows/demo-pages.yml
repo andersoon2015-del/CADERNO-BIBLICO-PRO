@@ -1,10 +1,8 @@
 name: Publicar demonstração Nexus Play (sem dados reais)
+# A publicação requer habilitar GitHub Pages em Settings > Pages.
+# Até lá, a execução deve ser iniciada manualmente, evitando falhas a cada push.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'docs/**'
-      - '.github/workflows/demo-pages.yml'
 permissions:
   contents: read
   pages: write
