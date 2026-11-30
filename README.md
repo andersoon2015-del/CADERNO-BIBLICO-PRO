@@ -33,6 +33,19 @@ por isso é necessário ativar a opção no repositório uma única vez.
 4. Siga as instruções para criar usuário e senha de administrador.
 5. Acesse `http://localhost:4000/admin` no **mesmo computador**.
 
+**Teste opcional numa TV Box na mesma rede, só com contas fictícias:** 
+na pasta `backend`, execute
+`powershell -ExecutionPolicy Bypass -File .\\start-local.ps1 -EnableLanTest`.
+O script exigirá que você escreva **SIM** para liberar temporariamente
+a API nas interfaces locais. Verifique o IPv4 do computador com `ipconfig`
+e informe no campo Endereço da API do APK **debug**:
+`http://IP-DO-COMPUTADOR:4000`. Pode ser necessário autorizar a porta
+4000 somente na rede privada pelo firewall do Windows. **HTTP nesse modo
+não criptografa senhas; não use contas reais, redes públicas nem configure
+redirecionamento de porta no roteador.** Para retornar ao acesso restrito,
+execute `start-local.ps1` sem `-EnableLanTest` (o script reconfigura a
+publicação da porta). Para produção use HTTPS com domínio.
+
 A aplicação real usa PostgreSQL, API HTTP local e sessão de administrador.
 `localhost` não é um site público. O script foi preparado para Windows,
 mas o ambiente Windows/Docker ainda requer teste num computador real.
