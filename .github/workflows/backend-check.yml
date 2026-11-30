@@ -109,9 +109,14 @@ jobs:
       - name: Verificar backup e restauração com cliente PostgreSQL 16
         run: |
           bash -n backend/backup-db.sh
+          bash -n backend/test-backup-restore.sh
+          if bash backend/test-backup-restore.sh /caminho/inexistente.dump >/dev/null 2>&1; then
+            echo "Script deve recusar arquivo inexistente"; exit 1
+          fi
           docker run --rm --network host -e PGPASSWORD=test_password_ci_only -v "$RUNNER_TEMP:/backup" postgres:16-alpine \
             pg_dump -h 127.0.0.1 -U nexus_test -d nexus_test --format=custom --no-owner --no-acl -f /backup/nexus-play-ci.dump
           docker run --rm -v "$RUNNER_TEMP:/backup:ro" postgres:16-alpine pg_restore --list /backup/nexus-play-ci.dump > /dev/null
+          bash backend/test-backup-restore.sh "$RUNNER_TEMP/nexus-play-ci.dump"
           docker run --rm --network host -e PGPASSWORD=test_password_ci_only postgres:16-alpine \
             createdb -h 127.0.0.1 -U nexus_test nexus_restore_test
           docker run --rm --network host -e PGPASSWORD=test_password_ci_only -v "$RUNNER_TEMP:/backup:ro" postgres:16-alpine \
