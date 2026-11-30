@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Auditoria HTTP(S) de leitura: sem login, alterações, dados de clientes ou credenciais.
 import {pathToFileURL} from 'node:url';
+import {isIP} from 'node:net';
 
 export function validateProductionOrigin(input) {
   let url;
@@ -9,7 +10,7 @@ export function validateProductionOrigin(input) {
      url.port || url.search || url.hash || (url.pathname!==''&&url.pathname!=='/')) {
     throw Error('Use apenas a origem HTTPS pública, sem porta, caminho, usuário ou parâmetros');
   }
-  if(['localhost','127.0.0.1','::1'].includes(url.hostname) ||
+  if(isIP(url.hostname.replace(/^\[|\]$/g,'')) || url.hostname==='localhost' ||
      url.hostname.endsWith('.local') || url.hostname.endsWith('.internal') ||
      url.hostname.endsWith('.example') || url.hostname.endsWith('.test') ||
      url.hostname.endsWith('.invalid')) {
