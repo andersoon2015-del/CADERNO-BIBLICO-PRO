@@ -50,6 +50,10 @@ jobs:
           node --check backend/renewal.test.mjs
       - name: Verificar imagem Docker do backend
         run: docker build --tag nexus-play-backend:ci backend
+      - name: Validar Docker Compose local e modo LAN opcional
+        run: |
+          docker compose --env-file backend/.env.example -f backend/compose.yaml config --quiet
+          NEXUS_API_BIND_IP=0.0.0.0 docker compose --env-file backend/.env.example -f backend/compose.yaml config --quiet
       - name: Validar configuração de implantação HTTPS
         run: |
           docker compose --env-file backend/.env.production.example -f backend/compose.prod.yaml config --quiet
