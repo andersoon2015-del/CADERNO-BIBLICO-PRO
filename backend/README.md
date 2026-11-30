@@ -438,3 +438,29 @@ que todos os dados podem ser restaurados**. Continue realizando testes
 de restauração em outro banco isolado e mantendo cópias cifradas fora
 do servidor. O script não apaga arquivos antigos e não implementa
 retenção automática.
+
+## Testar restauração completa sem tocar no banco verdadeiro
+
+Para validar um backup local do Nexus Play de maneira mais rigorosa, execute
+em uma máquina com Docker e espaço/memória disponível:
+
+```bash
+bash test-backup-restore.sh /caminho/para/nexus-play-backup.dump
+```
+
+Esse script **não usa o banco de produção** nem pede sua senha. Ele
+cria um PostgreSQL 16 **descartável**, sem rede e sem portas publicadas,
+com dados temporários em memória (`tmpfs`, limite de 1 GiB), monta o
+arquivo `.dump` apenas para leitura, cria um banco de teste e executa
+`pg_restore --exit-on-error` integralmente. A operação falha se não
+conseguir restaurar ou se não houver tabelas de aplicação. O contêiner
+e os dados temporários são eliminados ao término, inclusive nos erros.
+
+**Atenção:** para backups grandes, o limite de 1 GiB pode ser insuficiente,
+e o script interromperá o teste. Ele não prova a recuperação de arquivos
+externos (imagens, certificados, DNS, segredos ou mídia) nem substitui
+a política de backups criptografados em local externo. Teste sempre em
+máquina controlada, pois o conteúdo restaurado é confidencial.
+
+O GitHub Actions executa esse mesmo teste usando **somente o banco fictício
+criado para CI**. Nenhum backup de clientes reais é enviado ao GitHub.
