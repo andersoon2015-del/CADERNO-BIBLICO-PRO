@@ -49,6 +49,7 @@ jobs:
           node --check backend/payment.test.mjs
           node --check backend/renewal.test.mjs
           node --check backend/admin-layout.test.mjs
+          node --check backend/account.test.mjs
           node --check backend/production-preflight.mjs
           node --check backend/production-preflight.test.mjs
       - name: Testar pré-verificação de produção e script de migração
@@ -132,7 +133,7 @@ jobs:
           exit 1
       - name: Executar testes integrados
         working-directory: backend
-        run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs admin-layout.test.mjs
+        run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs admin-layout.test.mjs account.test.mjs
       - name: Verificar encerramento seguro por SIGTERM
         run: |
           pid="$(cat backend-test.pid)"
