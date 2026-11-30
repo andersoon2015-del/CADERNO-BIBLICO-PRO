@@ -6,7 +6,7 @@ const html=readFileSync(new URL('./admin.html',import.meta.url),'utf8');
 const js=readFileSync(new URL('./admin.js',import.meta.url),'utf8');
 const requiredSections=['overview','clients','plans-section','finance','content','renewals-section'];
 const requiredElements=['loginForm','dashboard','publicHeader','logout','adminNav','goClients',
-  'metrics','summary','contents','plans','renewals','payments','users','paymentForm',
+  'metrics','summary','monthlyFinance','attentionClients','attentionPayments','contents','plans','renewals','payments','users','paymentForm',
   'paymentUser','planForm','userForm','paymentFilter','paymentSearch','clientFilter',
   'clientSearch','exportClients','exportPayments','passwordDialog','passwordResetForm','notice'];
 
@@ -18,6 +18,8 @@ test('Todos os menus do painel real têm um destino único e válido',()=>{
   }
   const links=[...html.matchAll(/data-section="([^"]+)"/g)].map(x=>x[1]);
   assert.deepEqual(links,requiredSections);
+  assert.match(js,/api\('\/admin\/finance\/summary'\)/);
+  assert.match(js,/api\('\/admin\/finance\/monthly'\)/);
   assert.match(js,/function openAdminSection\(id\)/);
   assert.match(js,/openAdminSection\('clients'\)/);
   assert.match(js,/publicHeader'\)\.classList\.add\('hidden'\)/);
