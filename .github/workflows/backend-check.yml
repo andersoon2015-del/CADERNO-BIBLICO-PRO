@@ -52,9 +52,12 @@ jobs:
           node --check backend/account.test.mjs
           node --check backend/production-preflight.mjs
           node --check backend/production-preflight.test.mjs
+          node --check backend/verify-production.mjs
+          node --check backend/verify-production.test.mjs
       - name: Testar pré-verificação de produção e script de migração
         run: |
           node --test backend/production-preflight.test.mjs
+          node --test backend/verify-production.test.mjs
           bash -n backend/migrate-prod.sh
           if CONFIRM_PRODUCTION_MIGRATION=SIM bash backend/migrate-prod.sh arquivo-que-nao-existe.env >/dev/null 2>&1; then
             echo "Migração não deve prosseguir sem ambiente real"; exit 1
