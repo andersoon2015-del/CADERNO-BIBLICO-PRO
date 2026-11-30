@@ -9,6 +9,16 @@ comercial assinado. **Pagamentos e renovações são exclusivamente manuais.**
 
 ## Quero ver como funciona
 
+### Demonstração publicada na internet
+A demonstração **independente do backend** está publicada na Vercel:
+[**Abrir painel fictício online**](https://nexus-play-painel-demonstracao.vercel.app/).
+
+O conteúdo dessa página contém somente exemplos e simulações. A hospedagem
+informou status `READY`, mas isso não significa que a API de clientes ou
+pagamentos reais esteja na internet. A demonstração é mantida em um
+projeto Vercel separado; mudanças futuras em `docs/index.html` do GitHub
+**não são publicadas automaticamente** nesse projeto.
+
 ### 1. Prévia navegável do painel (sem servidor)
 
 O arquivo [docs/index.html](docs/index.html) funciona no navegador sem
