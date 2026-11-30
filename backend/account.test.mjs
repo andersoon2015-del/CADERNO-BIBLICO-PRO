@@ -34,8 +34,9 @@ test('Consulta da própria conta na TV, sem expor segredos ou dados de outro usu
   const users=await api('/admin/users','GET',null,token);
   const user=users.data.find(u=>u.username===username);
   assert.ok(user?.id);
+  const planName='Plano TV CI '+Date.now();
   const plan=await api('/admin/plans','POST',{
-    name:'Plano TV CI '+Date.now(),price_cents:3990,duration_days:30
+    name:planName,price_cents:3990,duration_days:30
   },token);
   assert.equal(plan.status,201);
   assert.equal((await api('/admin/users/'+user.id+'/plan','POST',
@@ -45,6 +46,6 @@ test('Consulta da própria conta na TV, sem expor segredos ou dados de outro usu
     {expires_at:date},token)).status,200);
   const after=await api('/account','GET',null,viewer);
   assert.equal(after.status,200);
-  assert.equal(after.data.plan_name,plan.data.name||'Plano TV CI '+Date.now(), 'Plano retornado');
+  assert.equal(after.data.plan_name,planName);
   assert.equal(Date.parse(after.data.expires_at),Date.parse(date));
 });
