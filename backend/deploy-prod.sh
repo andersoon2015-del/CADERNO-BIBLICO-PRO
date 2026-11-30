@@ -34,7 +34,7 @@ if [[ "${CONFIRM_EXTERNAL_BACKUP:-}" != "SIM" ]]; then
 fi
 
 echo "Iniciando PostgreSQL interno (não publica porta do banco)..."
-docker compose --env-file "$ENV_FILE" -f compose.prod.yaml up -d db
+docker compose --env-file "$ENV_FILE" -f compose.prod.yaml up -d --wait db
 # Migrations sempre são executadas com backup local validado antes de iniciar API.
 echo "Aplicando migrações com backup obrigatório..."
 CONFIRM_PRODUCTION_MIGRATION=SIM bash migrate-prod.sh "$ENV_FILE"
