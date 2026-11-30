@@ -102,6 +102,17 @@ async function handler(req,res){
     loginAttempts.delete(key);
     send(res,200,{token:issueToken(user,secret),role:user.role,username:user.username});return;
   }
+  if(pathname==='/account'&&method==='GET'){
+    const u=await requireUser(req);
+    const result=await pool.query(
+      "SELECT u.username,u.role,u.active,u.expires_at,p.name AS plan_name,"+
+      "p.duration_days AS plan_duration_days FROM users u "+
+      "LEFT JOIN plans p ON p.id=u.plan_id WHERE u.id=$1",
+      [u.id]);
+    const account=result.rows[0];
+    if(!account)fail(404,'Conta não encontrada');
+    send(res,200,account);return;
+  }
   if(pathname==='/catalog'&&method==='GET'){
     await requireUser(req);
     const r=await pool.query("SELECT id,title,kind,synopsis,(stream_url IS NOT NULL AND stream_url <> '') AS has_stream FROM content WHERE published=true ORDER BY created_at DESC LIMIT 1000");
