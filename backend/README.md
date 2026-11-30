@@ -424,3 +424,17 @@ ficam em `verify-production.test.mjs`.
 
 Nenhum domínio de produção foi configurado ou testado externamente
 nesta etapa do desenvolvimento.
+
+## Proteção adicional dos backups manuais
+
+O comando `bash backup-db.sh` (executado com o ambiente de produção
+configurado) agora grava o backup primeiro em um arquivo **temporário
+privado** e valida o formato PostgreSQL usando `pg_restore --list`
+antes de criar o nome definitivo. Se a exportação ou a leitura falhar,
+o arquivo temporário é excluído e nenhum backup é anunciado como concluído.
+
+Essa checagem detecta cabeçalhos/estrutura inválidos, mas **não prova
+que todos os dados podem ser restaurados**. Continue realizando testes
+de restauração em outro banco isolado e mantendo cópias cifradas fora
+do servidor. O script não apaga arquivos antigos e não implementa
+retenção automática.
