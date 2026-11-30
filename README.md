@@ -41,8 +41,8 @@ A implantação pública exige domínio e HTTPS.
 ### 3. Testar o aplicativo Android TV
 
 Os fluxos de build estão em **Actions**:
-- [APK de teste (debug)](../../actions/workflows/android-tv-debug.yml);
-- [Validação release (não assinada)](../../actions/workflows/android-release-check.yml).
+- [APK de teste (debug)](https://github.com/andersoon2015-del/NEXUS-PLAY/actions/workflows/android-tv-debug.yml);
+- [Validação release (não assinada)](https://github.com/andersoon2015-del/NEXUS-PLAY/actions/workflows/android-release-check.yml).
 
 Abra uma execução concluída com sucesso e baixe o artefato
 `nexus-play-android-tv-debug`. Os APKs debug são apenas para testes,
