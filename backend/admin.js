@@ -234,6 +234,26 @@ async function refresh(){
     tr.append(td);el('users').append(tr);
   }
 }
+function openAdminSection(id){
+  const section=el(id);
+  if(!section||!section.classList.contains('workspace-section'))return;
+  for(const panel of document.querySelectorAll('#dashboard .workspace-section')){
+    panel.classList.toggle('current',panel.id===id);
+  }
+  for(const button of document.querySelectorAll('#adminNav [data-section]')){
+    const selected=button.dataset.section===id;
+    button.classList.toggle('current',selected);
+    button.setAttribute('aria-current',selected?'page':'false');
+  }
+  if(window.location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+  window.scrollTo({top:0,behavior:'instant'});
+}
+el('adminNav').addEventListener('click',event=>{
+  const button=event.target.closest('[data-section]');
+  if(button)openAdminSection(button.dataset.section);
+});
+el('goClients').addEventListener('click',()=>openAdminSection('clients'));
+
 el('loginForm').addEventListener('submit',async event=>{
   event.preventDefault();
   try{
@@ -242,12 +262,14 @@ el('loginForm').addEventListener('submit',async event=>{
     })});
     if(data.role!=='admin')throw Error('Esta conta não é administradora');
     token=data.token;el('password').value='';
-    await refresh();el('login').classList.add('hidden');el('dashboard').classList.remove('hidden');
+    await refresh();el('login').classList.add('hidden');el('publicHeader').classList.add('hidden');el('dashboard').classList.remove('hidden');
+    const requested=window.location.hash.slice(1);
+    openAdminSection(el(requested)?.classList.contains('workspace-section')?requested:'overview');
     notice('Acesso autorizado');
   }catch(e){token=null;notice(e.message,true);}
 });
 el('logout').addEventListener('click',()=>{
-  token=null;el('dashboard').classList.add('hidden');el('login').classList.remove('hidden');notice('Sessão encerrada');
+  token=null;lastDashboardData=null;el('dashboard').classList.add('hidden');el('publicHeader').classList.remove('hidden');el('login').classList.remove('hidden');notice('Sessão encerrada');
 });
 el('contentForm').addEventListener('submit',async event=>{
   event.preventDefault();
