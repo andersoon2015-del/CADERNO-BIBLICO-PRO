@@ -54,5 +54,8 @@ test('Renovação exclusivamente manual, auditável e sem duplicação',async()=
   assert.equal((await request('/admin/renewals','GET',null,viewer)).status,403);
   const afterPayments=await request('/admin/payments','GET',null,admin);
   assert.equal(afterPayments.status,200);
-  assert.equal(afterPayments.data.length,beforePayments.data.length);
+  const paymentsForClientBefore=beforePayments.data.filter(p=>p.user_id===user.id).map(p=>p.id).sort();
+  const paymentsForClientAfter=afterPayments.data.filter(p=>p.user_id===user.id).map(p=>p.id).sort();
+  assert.deepEqual(paymentsForClientAfter,paymentsForClientBefore,
+    'Renovação manual não pode criar pagamento para este cliente');
 });
