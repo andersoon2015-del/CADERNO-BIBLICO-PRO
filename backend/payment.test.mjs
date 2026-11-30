@@ -34,6 +34,11 @@ test('Histórico financeiro manual e unicidade de referência',async()=>{
   assert.equal(clientLogin.status,200);
   const viewer=clientLogin.data.token;
   assert.equal((await request('/admin/payments','GET',null,viewer)).status,403);
+  assert.equal((await request('/admin/finance/summary','GET',null,viewer)).status,403);
+  const beforeSummary=await request('/admin/finance/summary','GET',null,admin);
+  assert.equal(beforeSummary.status,200);
+  assert.equal(typeof beforeSummary.data.paid_cents,'string');
+  assert.equal(typeof beforeSummary.data.pending_cents,'string');
 
   const reference='ci-ref-'+Date.now();
   const payment={user_id:client.id,amount_cents:2990,method:'pix',
@@ -55,6 +60,12 @@ test('Histórico financeiro manual e unicidade de referência',async()=>{
     'POST',null,admin)).status,200);
   assert.equal((await request('/admin/payments/'+paymentId+'/confirm',
     'POST',null,admin)).status,409);
+  const globalSummary=await request('/admin/finance/summary','GET',null,admin);
+  assert.equal(globalSummary.status,200);
+  assert.ok(BigInt(globalSummary.data.paid_cents)>=2990n);
+  assert.ok(globalSummary.data.paid_records>=1);
+  assert.ok(globalSummary.data.total_records>=globalSummary.data.paid_records);
+  assert.ok(globalSummary.data.total_records>=globalSummary.data.pending_records);
   const confirmed=await request('/admin/payments','GET',null,admin);
   assert.ok(confirmed.data.some(p=>p.id===paymentId&&p.status==='paid'&&p.paid_at));
   const after=await request('/admin/users','GET',null,admin);
