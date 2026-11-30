@@ -1,0 +1,55 @@
+# Nexus Play — checklist para teste na TV Box (Android TV 0.1.7)
+
+Este checklist é para testar o APK de **debug** em aparelhos controlados
+pelo responsável pelo Nexus Play. A API real ainda não está publicada.
+Use somente canais e transmissões de teste autorizadas.
+
+## Preparação
+- [ ] Instalar o APK de teste da execução `Compilar APK Android TV (teste)` no GitHub Actions.
+- [ ] Confirmar que a TV Box possui conexão de rede e teclado/controle D-pad funcional.
+- [ ] Para testes de API local, preencher IP e porta do computador que executa o backend
+      (o IP `10.0.2.2` funciona no emulador Android, não em uma TV Box física).
+- [ ] Testar conexão e login com uma conta **viewer** de teste, nunca com credenciais
+      administrativas nem senhas de produção.
+- [ ] Somente o build debug aceita URL HTTP local; o release exige API HTTPS pública.
+
+## Controle remoto
+- [ ] Na home cinematográfica, o foco inicial deve indicar **TV ao vivo**.
+- [ ] Setas D-pad devem navegar pelos quatro botões grandes: TV ao vivo, Filmes,
+      Séries e Animes, preservando fundo de cinema com projetor e pipoca.
+- [ ] A tecla OK deve abrir a categoria selecionada.
+- [ ] Dentro do catálogo, o botão **Voltar ao início** deve iniciar selecionado
+      e ser visivelmente destacado em azul-ciano.
+- [ ] Voltar do catálogo deve retornar à home.
+- [ ] Em **Minha conta**, o botão de voltar deve iniciar selecionado.
+- [ ] No reprodutor, a tecla Voltar deve retornar ao catálogo sem encerrar
+      automaticamente a conta.
+
+## Carregamento e erros de reprodução
+- [ ] Ao iniciar um conteúdo autorizado, mostrar `Autorizando reprodução...`
+      enquanto o servidor prepara a sessão.
+- [ ] Ao iniciar o vídeo, exibir `Carregando vídeo...` durante buffer.
+- [ ] Simular falha de URL/conexão com material próprio de teste: aparece
+      `Tentar novamente`, com foco inicial visível para o controle remoto.
+- [ ] Pressionar OK em `Tentar novamente` permite nova tentativa.
+- [ ] Encerrar o player libera a sessão; após queda brusca de rede o backend
+      deve expirar a sessão em até 90 segundos.
+
+## Autenticação
+- [ ] Senha errada mostra mensagem de credenciais inválidas, sem expor token.
+- [ ] Conta vencida ou revogada volta ao login com orientação adequada.
+- [ ] Falha transitória de rede não deve apagar a sessão sem resposta de
+      revogação autenticada.
+- [ ] Favoritos e recentes continuam vinculados ao usuário correto.
+- [ ] O perfil apresenta somente usuário, plano e validade da própria conta.
+
+## Critérios para lançamento
+- [ ] Testar em pelo menos uma TV Box física e, se possível, mais de uma versão Android.
+- [ ] Verificar foco D-pad, áudio, vídeo, buffer e encerramento em rede real.
+- [ ] Hospedar API e PostgreSQL em ambiente seguro, com HTTPS e backups testados.
+- [ ] Compilar versão release com o domínio HTTPS definitivo e assinatura Android
+      de distribuição privada — não usar o APK debug como produto comercial.
+- [ ] Distribuir somente conteúdos com os direitos de transmissão necessários.
+
+**Status:** checklist de validação manual; marcar itens apenas após executar
+fisicamente os testes. Compilação no GitHub não substitui teste em TV Box.
