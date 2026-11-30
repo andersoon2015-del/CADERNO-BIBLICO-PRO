@@ -196,9 +196,12 @@ test('Fluxo real com PostgreSQL: login, conteúdo, favoritos e reprodução',asy
         {method:'POST',token:viewerToken}),200);
       expectStatus(await api('/playback/start',{method:'POST',token:viewerToken,
         body:{content_id:publishedId,device_id:'ci-device-C'}}),429);
-      expectStatus(await api('/playback/'+retryA.data.session_id+'/stop',
-        {method:'POST',token:viewerToken}),200);
       expectStatus(await api('/playback/'+first.data.session_id+'/stop',
+        {method:'POST',token:viewerToken}),200);
+      // Um encerramento atrasado do player antigo não encerra a sessão nova.
+      expectStatus(await api('/playback/'+retryA.data.session_id+'/heartbeat',
+        {method:'POST',token:viewerToken}),200);
+      expectStatus(await api('/playback/'+retryA.data.session_id+'/stop',
         {method:'POST',token:viewerToken}),200);
       expectStatus(await api('/playback/'+second.data.session_id+'/stop',
         {method:'POST',token:viewerToken}),200);
