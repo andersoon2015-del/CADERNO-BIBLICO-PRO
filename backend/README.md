@@ -394,3 +394,33 @@ um servidor Linux controlado, portas 80/443 e um processo de backups externos.
 O `migrate-prod.sh` exige confirmação explícita, valida configurações e
 produz um backup local protegido antes de executar SQL. Esse backup não
 substitui um backup externo nem uma política de retenção.
+
+## Auditoria HTTPS após a publicação (somente leitura)
+
+Quando o servidor definitivo estiver **realmente publicado**, execute no
+diretório `backend`:
+
+```bash
+node verify-production.mjs https://api.seudominio.com.br
+```
+
+Substitua o exemplo pelo domínio HTTPS **real**. Não inclua usuário,
+senha, token, porta, caminho ou parâmetros. A verificação usa somente
+requisições `GET`, não pede credenciais e não altera clientes,
+conteúdos nem pagamentos.
+
+Ela confirma:
+- `/health` respondendo `200` e `/ready` confirmando PostgreSQL
+- `/catalog` e `/admin/summary` respondendo `401` sem autenticação
+- `/admin` com CSP, `X-Frame-Options`, `X-Content-Type-Options` e HSTS
+- ausência de redirecionamentos inesperados em cada consulta
+
+A verificação falha com código diferente de zero se encontrar um
+problema. **Não equivale a auditoria de segurança completa**: ainda
+são obrigatórios DNS/HTTPS reais, backup e restauração, firewall,
+revisão de permissões, login funcional e teste em TV Box física.
+Os testes automatizados locais, sem acessar serviços externos,
+ficam em `verify-production.test.mjs`.
+
+Nenhum domínio de produção foi configurado ou testado externamente
+nesta etapa do desenvolvimento.
