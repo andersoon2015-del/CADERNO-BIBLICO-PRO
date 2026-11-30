@@ -148,6 +148,11 @@ async function handler(req,res){
       await client.query('BEGIN');
       await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[u.id]);
       await client.query('DELETE FROM playback_sessions WHERE user_id=$1 AND expires_at<NOW()',[u.id]);
+      // Uma TV Box tem um único slot de reprodução. Ao iniciar novamente na
+      // mesma TV, encerrar a sessão anterior ANTES da contagem impede que
+      // reconexões consumam a segunda vaga. O novo ID impede que um player
+      // antigo consiga manter a sessão substituída por heartbeat.
+      await client.query('DELETE FROM playback_sessions WHERE user_id=$1 AND device_id=$2',[u.id,p.device_id]);
       const count=await client.query('SELECT COUNT(*)::int AS total FROM playback_sessions WHERE user_id=$1',[u.id]);
       if(count.rows[0].total>=2)fail(429,'Limite de duas reproduções simultâneas');
       sessionId=randomUUID();
