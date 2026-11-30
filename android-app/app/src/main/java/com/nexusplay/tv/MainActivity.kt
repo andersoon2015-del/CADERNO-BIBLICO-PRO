@@ -44,6 +44,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
@@ -794,7 +797,14 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
             approvedUrl = json.getString("stream_url")
         } catch (e: Exception) {
             if (needsNewLogin(e)) onSessionExpired()
-            else playError = "Não foi possível autorizar a reprodução. Verifique sua conexão."
+            else playError = when (e) {
+                is ApiHttpException -> when (e.status) {
+                    404 -> "Este conteúdo está indisponível. Volte ao catálogo."
+                    429 -> "Limite de duas reproduções simultâneas atingido. Encerre outra reprodução e tente novamente."
+                    else -> "Não foi possível autorizar a reprodução (HTTP ${e.status})."
+                }
+                else -> "Não foi possível autorizar a reprodução. Verifique sua conexão."
+            }
         }
     }
 
@@ -808,7 +818,12 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
                     request("/playback/$id/heartbeat", JSONObject(), token)
                 }
             } catch (e: Exception) {
-                if (needsNewLogin(e)) {
+                if (e is ApiHttpException && e.status == 403) {
+                    // Uma sessão de playback pode expirar sem invalidar o login do usuário.
+                    playError = "A sessão de reprodução terminou. Selecione Tentar novamente."
+                    approvedUrl = null
+                    sessionId = null
+                } else if (needsNewLogin(e)) {
                     onSessionExpired()
                 } else {
                     playError = "Conexão com o servidor interrompida. Tente novamente."
@@ -893,6 +908,28 @@ private fun PlayerContent(stream: String) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
         }
+    }
+    // Não deixar áudio/vídeo reproduzindo quando a TV Box abre outro aplicativo.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, player) {
+        var resumeWhenForeground = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    resumeWhenForeground = player.isPlaying
+                    player.pause()
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (resumeWhenForeground) {
+                        player.play()
+                        resumeWhenForeground = false
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
