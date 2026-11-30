@@ -28,8 +28,12 @@ export function checkProductionEnvironment(env) {
     try{ databaseUrl=new URL(values.DATABASE_URL); }
     catch{errors.push('DATABASE_URL: URL inválida');}
     if(databaseUrl){
+      let user='';
+      try{user=decodeURIComponent(databaseUrl.username);}
+      catch{errors.push('DATABASE_URL: usuário codificado incorretamente');}
       if(!['postgres:','postgresql:'].includes(databaseUrl.protocol)||
-         databaseUrl.hostname!=='db'||decodeURIComponent(databaseUrl.username)!=='nexus'||
+         databaseUrl.hostname!=='db'||user!=='nexus'||
+         (databaseUrl.port!==''&&databaseUrl.port!=='5432')||
          databaseUrl.pathname!=='/nexus')
         errors.push('DATABASE_URL: use postgres://nexus:SENHA@db:5432/nexus dentro do Compose');
       if(databaseUrl.search||databaseUrl.hash)
