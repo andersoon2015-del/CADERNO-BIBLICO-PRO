@@ -36,6 +36,9 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Adicionar um favorito em outra sessão da mesma conta, abrir **Minha lista** na TV Box: deve sincronizar a lista.
 - [ ] Em **Minha lista**, usar **Atualizar** e verificar se mudanças remotas aparecem.
 - [ ] Desconectar o servidor e abrir uma categoria: deve surgir aviso de falha de conexão sem encerrar a sessão por erro transitório.
+- [ ] Com um catálogo carregado, desconectar a rede e tocar em **Atualizar**: os itens antigos devem sumir, deve aparecer erro de rede e não uma mensagem de categoria vazia.
+- [ ] Restabelecer a rede e tocar em **Atualizar**: os conteúdos publicados devem reaparecer sem refazer login.
+- [ ] Alternar rapidamente entre categorias durante uma consulta demorada: uma resposta cancelada não deve sobrescrever a tela atual.
 - [ ] Testar no modo demonstração: os quatro botões cinematográficos e os dados fictícios devem continuar disponíveis sem servidor.
 
 ## Carregamento e erros de reprodução
