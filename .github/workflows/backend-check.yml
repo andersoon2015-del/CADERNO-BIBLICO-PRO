@@ -2,6 +2,7 @@ name: Validar backend Nexus Play
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     paths:
       - 'backend/**'
