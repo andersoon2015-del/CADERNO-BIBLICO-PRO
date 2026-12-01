@@ -19,6 +19,29 @@ A variante release não autoriza tráfego HTTP sem criptografia.
 É necessário configurar uma chave Android de produção antes de distribuir o aplicativo.
 Não inclua a chave, senhas ou arquivos `.jks` no repositório Git.
 
+## Geração de APK assinado pelo GitHub (quando a produção estiver pronta)
+
+Fluxo manual: [Gerar APK Android TV assinado](https://github.com/andersoon2015-del/NEXUS-PLAY/actions/workflows/android-signed-release.yml).
+
+**Não execute antes de configurar domínio HTTPS real, banco, backups, conteúdo autorizado, testes físicos e autenticação.** É proibido copiar chaves ou senhas para arquivos versionados, mensagens de chat ou logs.
+
+Antes da primeira assinatura, crie e guarde uma **chave Android privada própria** em local seguro, com cópia de recuperação. Cadastre no repositório em **Settings → Secrets and variables → Actions → Repository secrets**:
+
+- `NEXUS_ANDROID_KEYSTORE_BASE64`: conteúdo binário do seu arquivo keystore codificado em Base64, em uma única linha;
+- `NEXUS_ANDROID_KEYSTORE_PASSWORD`: senha do keystore;
+- `NEXUS_ANDROID_KEY_ALIAS`: apelido da chave dentro do keystore;
+- `NEXUS_ANDROID_KEY_PASSWORD`: senha da chave (pode ser diferente da senha do keystore).
+
+No Windows PowerShell, para gerar a string Base64 **localmente**, sem enviar o arquivo ao Git, use:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\\pasta-privada\\minha-chave.jks"))
+```
+
+Insira o resultado **somente** no campo do secret apropriado no GitHub. Não coloque a chave, sua senha nem a string Base64 no chat ou no repositório.
+
+Depois, execute o fluxo manual com a **URL de origem HTTPS verdadeira** e confirme a prontidão operacional. O processo compila, alinha, assina e verifica o APK; se faltarem secrets, falhará sem gerar um falso APK de produção. O arquivo assinado aparece como artefato na execução por prazo limitado. **Compilar e assinar não substitui teste no dispositivo nem autorização legal para distribuir conteúdo.**
+
 ## Validação pendente
 
 - Confirmar conclusão do workflow de debug no GitHub Actions.
