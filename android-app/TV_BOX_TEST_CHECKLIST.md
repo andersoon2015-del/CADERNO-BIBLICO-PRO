@@ -28,6 +28,16 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] No reprodutor, a tecla Voltar deve retornar ao catálogo sem encerrar
       automaticamente a conta.
 
+## Sincronização do catálogo com o painel
+- [ ] Cadastrar um canal de teste autorizado no painel sem publicar: não deve aparecer na TV Box.
+- [ ] Publicar o canal no painel, voltar à tela inicial da TV e abrir **TV ao vivo**: deve aparecer sem precisar reiniciar o aplicativo.
+- [ ] Alterar título/sinopse no painel, voltar ao início e entrar na categoria: devem aparecer os dados atualizados.
+- [ ] Despublicar o canal no painel, voltar ao início e entrar na categoria: deve desaparecer do catálogo.
+- [ ] Adicionar um favorito em outra sessão da mesma conta, abrir **Minha lista** na TV Box: deve sincronizar a lista.
+- [ ] Em **Minha lista**, usar **Atualizar** e verificar se mudanças remotas aparecem.
+- [ ] Desconectar o servidor e abrir uma categoria: deve surgir aviso de falha de conexão sem encerrar a sessão por erro transitório.
+- [ ] Testar no modo demonstração: os quatro botões cinematográficos e os dados fictícios devem continuar disponíveis sem servidor.
+
 ## Carregamento e erros de reprodução
 - [ ] Ao iniciar um conteúdo autorizado, mostrar `Autorizando reprodução...`
       enquanto o servidor prepara a sessão.
