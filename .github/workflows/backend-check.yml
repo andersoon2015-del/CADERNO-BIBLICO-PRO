@@ -36,6 +36,22 @@ jobs:
       PORT: '4000'
     steps:
       - uses: actions/checkout@v4
+      - name: Verificar proteção contra commits acidentais de segredos
+        run: |
+          for private_path in backend/.env.production backend/.env.local backend/backups/cliente.dump android-app/release.jks android-app/local.properties; do
+            if ! git check-ignore -q "$private_path"; then
+              echo "Arquivo privado sem proteção de ignore: $private_path"
+              exit 1
+            fi
+          done
+          if git check-ignore -q backend/.env.production.example; then
+            echo "Modelo fictício de ambiente deve permanecer versionável"
+            exit 1
+          fi
+          if git check-ignore -q backend/.env.example; then
+            echo "Modelo de desenvolvimento deve permanecer versionável"
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
