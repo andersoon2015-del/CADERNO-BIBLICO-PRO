@@ -27,6 +27,9 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Em **Minha conta**, o botão de voltar deve iniciar selecionado.
 - [ ] No reprodutor, a tecla Voltar deve retornar ao catálogo sem encerrar
       automaticamente a conta.
+- [ ] No player, navegar pelo D-pad até **Pausar** e pressionar OK: a reprodução deve pausar e o botão mudar para **Reproduzir**.
+- [ ] Pressionar OK em **Reproduzir**: o vídeo deve retomar sem solicitar uma nova sessão ao servidor.
+- [ ] Ao deixar e retornar ao aplicativo pelo botão Home, confirmar que o estado de reprodução continua coerente com o botão.
 - [ ] Enquanto a TV reproduz um canal de teste, alterar seu título no painel; ao voltar pelo botão **Voltar** do player, o catálogo deve atualizar o título.
 - [ ] Repetir o teste usando a tecla **Voltar** do controle remoto, em vez do botão na tela.
 - [ ] Despublicar conteúdo durante a reprodução de teste: ao voltar ao catálogo ele não deve continuar listado após a atualização.
