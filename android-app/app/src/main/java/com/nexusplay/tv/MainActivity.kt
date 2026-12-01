@@ -208,7 +208,15 @@ private fun NexusPlayApp() {
         }
     }
 
-    BackHandler(playing != null) { playing = null }
+    // Retornar do vídeo busca alterações publicadas no painel enquanto a TV reproduzia.
+    fun returnFromPlayback() {
+        playing = null
+        if (!demoMode && token != null) {
+            catalogRefresh++
+            if (category == "favorites") favoriteRefresh++
+        }
+    }
+    BackHandler(playing != null) { returnFromPlayback() }
     BackHandler(playing == null && token != null && category != "home") { category = "home" }
 
     // Uma conta revogada, expirada ou com token inválido precisa refazer o login.
@@ -316,7 +324,7 @@ private fun NexusPlayApp() {
 
     if (playing != null) {
         VideoScreen(playing!!, token ?: "", deviceId,
-            onBack = { playing = null }, onSessionExpired = { resetExpiredLogin() })
+            onBack = { returnFromPlayback() }, onSessionExpired = { resetExpiredLogin() })
         return
     }
 
