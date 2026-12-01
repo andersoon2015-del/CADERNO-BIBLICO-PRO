@@ -84,6 +84,7 @@ jobs:
           node --test backend/auth-hardening.test.mjs
           bash -n backend/migrate-prod.sh
           bash -n backend/deploy-prod.sh
+          bash -n backend/create-admin-prod.sh
           if NEXUS_ENV_FILE=arquivo-que-nao-existe.env bash backend/deploy-prod.sh >/dev/null 2>&1; then
             echo "Deploy não pode prosseguir sem arquivo privado"; exit 1
           fi
@@ -154,6 +155,21 @@ jobs:
             exit 1
           fi
           echo "Imagem Docker de produção iniciou e conectou ao banco fictício."
+      - name: Criar e redefinir administrador na imagem Docker via stdin privado
+        run: |
+          docker_admin() {
+            docker run --rm -i --network host \
+              -e DATABASE_URL -e NEXUS_ADMIN_USERNAME=admin_docker_ci \
+              -e NEXUS_ADMIN_PASSWORD_STDIN=1 \
+              -e "CONFIRM_ADMIN_PASSWORD_RESET=${1:-}" \
+              nexus-play-backend:ci node bootstrap-admin.mjs
+          }
+          printf '%s' "$NEXUS_ADMIN_PASSWORD" | docker_admin
+          if printf '%s' "$NEXUS_ADMIN_PASSWORD" | docker_admin >/dev/null 2>&1; then
+            echo "Uma segunda criação sem confirmação não pode alterar a conta"; exit 1
+          fi
+          printf '%s' "$NEXUS_ADMIN_PASSWORD" | docker_admin SIM
+          test "$(psql "$DATABASE_URL" -Atc "SELECT token_version FROM users WHERE username='admin_docker_ci'")" = "1"
       - name: Validar migração de revogação de tokens (idempotente)
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
