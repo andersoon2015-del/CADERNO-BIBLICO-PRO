@@ -114,6 +114,28 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Criar estrutura PostgreSQL
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/schema.sql
+      - name: Iniciar API da imagem Docker em teste (sem publicação externa)
+        run: |
+          CID=""
+          cleanup() {
+            if [ -n "$CID" ]; then docker rm --force "$CID" >/dev/null 2>&1 || true; fi
+          }
+          trap cleanup EXIT
+          CID="$(docker run -d --network host -e DATABASE_URL -e NEXUS_JWT_SECRET -e PORT=4011 nexus-play-backend:ci)"
+          READY=0
+          for i in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4011/ready | grep -q '"ready":true'; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "A imagem Docker não iniciou com banco de teste"
+            docker logs "$CID"
+            exit 1
+          fi
+          echo "Imagem Docker de produção iniciou e conectou ao banco fictício."
       - name: Validar migração de revogação de tokens (idempotente)
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
