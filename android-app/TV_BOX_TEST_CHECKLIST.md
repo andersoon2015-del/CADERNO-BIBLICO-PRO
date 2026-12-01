@@ -78,6 +78,8 @@ Use somente canais e transmissões de teste autorizadas.
 
 ## Autenticação
 - [ ] Senha errada mostra mensagem de credenciais inválidas, sem expor token.
+- [ ] Configurar em teste uma rota de API que responda com redirecionamento (302/307) para outro domínio: o app deve rejeitar a resposta e não enviar o token ao destino.
+- [ ] Provocar falha de conexão durante a requisição de favoritos e repetir a operação: o aplicativo deve recuperar sem reinicialização.
 - [ ] Conta vencida ou revogada volta ao login com orientação adequada.
 - [ ] Falha transitória de rede não deve apagar a sessão sem resposta de
       revogação autenticada.
