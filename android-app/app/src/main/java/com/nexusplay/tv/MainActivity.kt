@@ -975,6 +975,7 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
     var playbackError by remember(stream, playbackGeneration) { mutableStateOf(false) }
     var playbackErrorMessage by remember(stream, playbackGeneration) { mutableStateOf("") }
     var buffering by remember(stream, playbackGeneration) { mutableStateOf(true) }
+    var isPlaying by remember(stream, playbackGeneration) { mutableStateOf(false) }
     val player = remember(stream, playbackGeneration) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
@@ -1004,6 +1005,9 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 buffering = playbackState == Player.STATE_BUFFERING ||
                     playbackState == Player.STATE_IDLE
@@ -1043,6 +1047,20 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
             },
             update = { it.player = player }
         )
+        // Alternativa acessível ao controle interno do Media3 para TV Box.
+        if (!playbackError) {
+            var pauseFocused by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = { if (player.isPlaying) player.pause() else player.play() },
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .padding(top = 12.dp, end = 16.dp)
+                    .onFocusChanged { pauseFocused = it.isFocused }
+                    .border(if (pauseFocused) 3.dp else 0.dp,
+                        if (pauseFocused) Color.Cyan else Color.Transparent,
+                        RoundedCornerShape(12.dp))
+                    .background(Color(0xE0091428), RoundedCornerShape(12.dp))
+            ) { Text(if (isPlaying) "Pausar" else "Reproduzir", color = Color.White) }
+        }
         if (buffering && !playbackError) {
             Row(
                 Modifier.align(Alignment.Center)
