@@ -76,10 +76,13 @@ jobs:
           node --check backend/production-preflight.test.mjs
           node --check backend/verify-production.mjs
           node --check backend/verify-production.test.mjs
+          node --check backend/smoke-admin.mjs
+          node --check backend/smoke-admin.test.mjs
       - name: Testar pré-verificação de produção e script de migração
         run: |
           node --test backend/production-preflight.test.mjs
           node --test backend/verify-production.test.mjs
+          node --test backend/smoke-admin.test.mjs
           node --test backend/admin-bootstrap-config.test.mjs
           node --test backend/http-hardening.test.mjs
           node --test backend/auth-hardening.test.mjs
@@ -236,6 +239,14 @@ jobs:
       - name: Executar testes integrados
         working-directory: backend
         run: node --test integration.test.mjs payment.test.mjs renewal.test.mjs admin-layout.test.mjs account.test.mjs
+      - name: Verificar painel com login real (somente leitura)
+        working-directory: backend
+        env:
+          NEXUS_SMOKE_BASE_URL: http://127.0.0.1:4000
+          NEXUS_SMOKE_ALLOW_LOCAL: SIM
+          NEXUS_SMOKE_ADMIN_USERNAME: ${{ env.NEXUS_ADMIN_USERNAME }}
+          NEXUS_SMOKE_ADMIN_PASSWORD: ${{ env.NEXUS_ADMIN_PASSWORD }}
+        run: node smoke-admin.mjs
       - name: Verificar encerramento seguro por SIGTERM
         run: |
           pid="$(cat backend-test.pid)"
