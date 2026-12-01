@@ -49,6 +49,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -181,6 +182,7 @@ private fun NexusPlayApp() {
     var isTestingServer by remember { mutableStateOf(false) }
     var serverTestMessage by remember { mutableStateOf("") }
     var isRefreshing by remember { mutableStateOf(false) }
+    var catalogUnavailable by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var entries by remember { mutableStateOf<List<Entry>>(emptyList()) }
     var category by remember { mutableStateOf("home") }
@@ -216,6 +218,7 @@ private fun NexusPlayApp() {
         demoMode = false
         playing = null
         entries = emptyList()
+        catalogUnavailable = false
         favoriteIds = emptySet()
         recentIds = emptyList()
         activeUsername = ""
@@ -230,6 +233,7 @@ private fun NexusPlayApp() {
         val activeToken = token ?: return@LaunchedEffect
         if (demoMode) return@LaunchedEffect
         isRefreshing = true
+        catalogUnavailable = false
         try {
             val data = withContext(Dispatchers.IO) { request("/catalog", token = activeToken) }
             val array = JSONArray(data)
@@ -240,10 +244,17 @@ private fun NexusPlayApp() {
                     obj.optString("synopsis"), obj.optBoolean("has_stream", false)
                 )
             }
+            catalogUnavailable = false
             errorMessage = ""
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            entries = emptyList()
             if (needsNewLogin(e)) resetExpiredLogin()
-            else errorMessage = "Não foi possível carregar o catálogo. Verifique a conexão e tente atualizar."
+            else {
+                catalogUnavailable = true
+                errorMessage = "Não foi possível carregar o catálogo. Verifique a conexão e tente atualizar."
+            }
         } finally { isRefreshing = false }
     }
 
@@ -394,6 +405,7 @@ private fun NexusPlayApp() {
                 activeUsername = ""
                 token = "__visual_demo_only__"
                 entries = demoEntries
+                catalogUnavailable = false
                 category = "home"
                 errorMessage = ""
             }
@@ -496,7 +508,7 @@ private fun NexusPlayApp() {
                     Text("DEMONSTRAÇÃO VISUAL • Catálogo ilustrativo, sem vídeos reais", color = Color(0xFF90C8FF), fontSize = 13.sp)
                     Spacer(Modifier.height(10.dp))
                 }
-                if (!isRefreshing && filtered.isEmpty()) {
+                if (!isRefreshing && filtered.isEmpty() && !catalogUnavailable) {
                     Text(
                         if (catalogQuery.isNotBlank()) "Nenhum título corresponde à busca."
                         else if (category == "history") "Nenhum conteúdo aberto nesta sessão."
