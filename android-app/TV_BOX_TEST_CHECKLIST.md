@@ -31,6 +31,8 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Pressionar OK em **Reproduzir**: o vídeo deve retomar sem solicitar uma nova sessão ao servidor.
 - [ ] Durante o buffer inicial, o botão deve exibir **Pausar** quando a reprodução estiver solicitada; pausar durante buffer deve mudar para **Reproduzir** sem tocar automaticamente ao terminar o buffer.
 - [ ] Ao deixar e retornar ao aplicativo pelo botão Home, confirmar que o estado de reprodução continua coerente com o botão.
+- [ ] Durante o buffering, apertar Home e retornar ao Nexus Play: deve retomar a reprodução se ela estava solicitada antes de sair.
+- [ ] Pausar manualmente o vídeo antes de apertar Home: ao retornar, deve permanecer pausado.
 - [ ] Enquanto a TV reproduz um canal de teste, alterar seu título no painel; ao voltar pelo botão **Voltar** do player, o catálogo deve atualizar o título.
 - [ ] Repetir o teste usando a tecla **Voltar** do controle remoto, em vez do botão na tela.
 - [ ] Despublicar conteúdo durante a reprodução de teste: ao voltar ao catálogo ele não deve continuar listado após a atualização.
