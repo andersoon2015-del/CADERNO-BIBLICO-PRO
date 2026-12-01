@@ -975,7 +975,8 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
     var playbackError by remember(stream, playbackGeneration) { mutableStateOf(false) }
     var playbackErrorMessage by remember(stream, playbackGeneration) { mutableStateOf("") }
     var buffering by remember(stream, playbackGeneration) { mutableStateOf(true) }
-    var isPlaying by remember(stream, playbackGeneration) { mutableStateOf(false) }
+    // playWhenReady representa a intenção de reproduzir, inclusive durante buffering.
+    var playWhenReady by remember(stream, playbackGeneration) { mutableStateOf(true) }
     val player = remember(stream, playbackGeneration) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
@@ -1005,8 +1006,8 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
     }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
+            override fun onPlayWhenReadyChanged(ready: Boolean, reason: Int) {
+                playWhenReady = ready
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 buffering = playbackState == Player.STATE_BUFFERING ||
@@ -1051,7 +1052,7 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
         if (!playbackError) {
             var pauseFocused by remember { mutableStateOf(false) }
             OutlinedButton(
-                onClick = { if (player.isPlaying) player.pause() else player.play() },
+                onClick = { if (player.playWhenReady) player.pause() else player.play() },
                 modifier = Modifier.align(Alignment.TopEnd)
                     .padding(top = 12.dp, end = 16.dp)
                     .onFocusChanged { pauseFocused = it.isFocused }
@@ -1059,7 +1060,7 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
                         if (pauseFocused) Color.Cyan else Color.Transparent,
                         RoundedCornerShape(12.dp))
                     .background(Color(0xE0091428), RoundedCornerShape(12.dp))
-            ) { Text(if (isPlaying) "Pausar" else "Reproduzir", color = Color.White) }
+            ) { Text(if (playWhenReady) "Pausar" else "Reproduzir", color = Color.White) }
         }
         if (buffering && !playbackError) {
             Row(
