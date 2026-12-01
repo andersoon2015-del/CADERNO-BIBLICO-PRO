@@ -6,6 +6,8 @@ on:
   push:
     paths:
       - 'backend/**'
+      - 'INICIAR-PAINEL-WINDOWS.cmd'
+      - 'PARAR-PAINEL-WINDOWS.cmd'
       - '.github/workflows/backend-check.yml'
 
 permissions:
