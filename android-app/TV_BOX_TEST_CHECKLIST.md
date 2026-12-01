@@ -48,6 +48,10 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Ao iniciar um conteúdo autorizado, mostrar `Autorizando reprodução...`
       enquanto o servidor prepara a sessão.
 - [ ] Ao iniciar o vídeo, exibir `Carregando vídeo...` durante buffer.
+- [ ] Desligar o Wi-Fi durante reprodução autorizada: mensagem específica de falha de rede e botão **Tentar novamente**.
+- [ ] Testar URL HTTPS de mídia inválida (em ambiente de teste): mensagem de transmissão indisponível, sem revelar tokens.
+- [ ] Testar mídia autorizada com codec incompatível: mensagem informando dificuldade de decodificação na TV Box.
+- [ ] Sair do reprodutor enquanto a autorização está em andamento: não exibir erro de autorização após o retorno ao catálogo.
 - [ ] Simular falha de URL/conexão com material próprio de teste: aparece
       `Tentar novamente`, com foco inicial visível para o controle remoto.
 - [ ] Pressionar OK em `Tentar novamente` permite nova tentativa.
