@@ -315,9 +315,18 @@ private fun NexusPlayApp() {
             when (selected) {
                 "profile" -> { accountDetails = null; accountError = ""; accountReload++; category = "profile" }
                 "record", "epg" -> errorMessage = "Este recurso ainda está em desenvolvimento"
-                "history", "search" -> { category = selected; catalogQuery = ""; errorMessage = "" }
-                "favorites" -> { category = "favorites"; catalogQuery = ""; errorMessage = "" }
-                else -> { category = selected; catalogQuery = ""; errorMessage = "" }
+                "history", "search" -> {
+                    category = selected; catalogQuery = ""; errorMessage = ""
+                    if (!demoMode) catalogRefresh++
+                }
+                "favorites" -> {
+                    category = "favorites"; catalogQuery = ""; errorMessage = ""
+                    if (!demoMode) { catalogRefresh++; favoriteRefresh++ }
+                }
+                else -> {
+                    category = selected; catalogQuery = ""; errorMessage = ""
+                    if (!demoMode) catalogRefresh++
+                }
             }
         }, notice = if (demoMode) "MODO DEMONSTRAÇÃO • Sem transmissão real" else errorMessage)
         return
@@ -463,7 +472,10 @@ private fun NexusPlayApp() {
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedButton(onClick = { catalogRefresh++ }, enabled = !isRefreshing) {
+                    OutlinedButton(onClick = {
+                        catalogRefresh++
+                        if (category == "favorites" && !demoMode) favoriteRefresh++
+                    }, enabled = !isRefreshing) {
                         Text(if (isRefreshing) "Atualizando..." else "Atualizar")
                     }
                 }
