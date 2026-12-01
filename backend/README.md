@@ -555,3 +555,20 @@ O pipeline de integração agora executa dois tipos de verificação:
 A imagem inclui os módulos de autenticação, configuração administrativa
 e limites HTTP. Essas validações ocorrem somente no GitHub Actions;
 não há conexão com o banco ou servidor de produção.
+
+## Proteção do repositório contra arquivos privados
+
+A raiz do projeto agora contém um `.gitignore` que impede a inclusão
+acidental de arquivos `.env.production`, outras configurações privadas,
+backups `.dump`, exportações `.csv`, chaves `.pem`, assinaturas Android
+`.jks` e artefatos de compilação. O CI testa alguns desses padrões em
+cada mudança do backend.
+
+Os modelos `.env.example` e `.env.production.example` são permitidos
+porque devem conter **apenas valores fictícios**. Não substitua valores
+nesses modelos por senhas verdadeiras.
+
+**Atenção:** o `.gitignore` não apaga arquivos já versionados, não
+limpa o histórico do Git e não substitui a rotação de credenciais. Caso
+algum segredo tenha sido publicado, revogue-o e gere outro imediatamente;
+faça também a remoção apropriada do histórico, se necessária.
