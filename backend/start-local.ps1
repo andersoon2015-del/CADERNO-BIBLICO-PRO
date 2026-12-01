@@ -49,22 +49,31 @@ foreach ($migration in @('001_token_version.sql','002_plans.sql','003_manual_pay
   if ($LASTEXITCODE -ne 0) { throw "Falha na migracao: $migration" }
 }
 
-$adminUsername=Read-Host 'Login do administrador (padrao: admin)'
-if ([string]::IsNullOrWhiteSpace($adminUsername)) { $adminUsername='admin' }
-$securePassword=Read-Host 'Defina uma senha administrativa (12+ caracteres)' -AsSecureString
-$ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
-try { $password=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-if ($password.Length -lt 12) { throw 'A senha precisa ter pelo menos 12 caracteres.' }
-$env:NEXUS_ADMIN_USERNAME=$adminUsername
-$env:NEXUS_ADMIN_PASSWORD=$password
-try {
-  docker compose -f compose.yaml run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs
-  if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar administrador.' }
-} finally {
-  Remove-Item Env:NEXUS_ADMIN_PASSWORD -ErrorAction SilentlyContinue
-  Remove-Item Env:NEXUS_ADMIN_USERNAME -ErrorAction SilentlyContinue
-  $password=$null
+# O inicio repetido nao deve tentar sobrescrever as credenciais existentes.
+$adminCount = docker compose -f compose.yaml exec -T db psql -U nexus -d nexus -Atc "SELECT COUNT(*) FROM users WHERE role='admin'"
+if ($LASTEXITCODE -ne 0) { throw 'Nao foi possivel consultar os administradores.' }
+$adminUsername=$null
+if ([int]($adminCount | Select-Object -Last 1) -eq 0) {
+  Write-Host 'Primeira inicializacao: crie a conta administradora.'
+  $adminUsername=Read-Host 'Login do administrador (padrao: admin)'
+  if ([string]::IsNullOrWhiteSpace($adminUsername)) { $adminUsername='admin' }
+  $securePassword=Read-Host 'Defina uma senha administrativa (12+ caracteres)' -AsSecureString
+  $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+  try { $password=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+  if ($password.Length -lt 12) { throw 'A senha precisa ter pelo menos 12 caracteres.' }
+  $env:NEXUS_ADMIN_USERNAME=$adminUsername
+  $env:NEXUS_ADMIN_PASSWORD=$password
+  try {
+    docker compose -f compose.yaml run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar administrador.' }
+  } finally {
+    Remove-Item Env:NEXUS_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:NEXUS_ADMIN_USERNAME -ErrorAction SilentlyContinue
+    $password=$null
+  }
+} else {
+  Write-Host 'Administrador existente detectado. Mantendo login e senha anteriores.'
 }
 
 $ready=$false
@@ -78,8 +87,12 @@ if (-not $ready) { throw 'API nao ficou pronta. Confira: docker compose logs api
 Write-Host ''
 Write-Host 'NEXUS PLAY LOCAL ATIVO' -ForegroundColor Green
 Write-Host 'Painel: http://localhost:4000/admin'
-Write-Host "Usuario: $adminUsername"
-Write-Host 'Senha: a que voce acabou de escolher.'
+if ($null -ne $adminUsername) {
+  Write-Host "Usuario: $adminUsername"
+  Write-Host 'Senha: a que voce acabou de escolher.'
+} else {
+  Write-Host 'Entre com o usuario e a senha ja cadastrados anteriormente.'
+}
 Write-Host 'Para parar: docker compose down'
 
 if ($EnableLanTest) {
