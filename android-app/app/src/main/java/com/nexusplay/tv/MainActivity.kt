@@ -945,18 +945,19 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
                 CircularProgressIndicator(color = accent)
                 Text("Autorizando reprodução...", color = Color.White)
             }
-            else -> PlayerContent(stream, onReconnect = { authorizationAttempt++ })
+            else -> PlayerContent(stream, authorizationAttempt, onReconnect = { authorizationAttempt++ })
         }
     }
 }
 
 @Composable
-private fun PlayerContent(stream: String, onReconnect: () -> Unit) {
+private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var playbackError by remember(stream) { mutableStateOf(false) }
-    var playbackErrorMessage by remember(stream) { mutableStateOf("") }
-    var buffering by remember(stream) { mutableStateOf(true) }
-    val player = remember(stream) {
+    // A URL pode se repetir após nova autorização. Cada tentativa deve usar um player novo.
+    var playbackError by remember(stream, playbackGeneration) { mutableStateOf(false) }
+    var playbackErrorMessage by remember(stream, playbackGeneration) { mutableStateOf("") }
+    var buffering by remember(stream, playbackGeneration) { mutableStateOf(true) }
+    val player = remember(stream, playbackGeneration) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
         }
