@@ -59,7 +59,32 @@ O APK debug pode ser instalado num emulador Android TV ou numa TV Box compatíve
 
 Para a verificação detalhada do controle remoto, consulte [TV_BOX_TEST_CHECKLIST.md](../android-app/TV_BOX_TEST_CHECKLIST.md).
 
-## 5. Para funcionar na internet e ser comercializado
+## 5. Diagnóstico autenticado do painel (sem alterar clientes)
+
+Depois de iniciar a API e criar o administrador, você pode testar **login, clientes, planos, catálogo, pagamentos, renovações e resumo financeiro** com uma única verificação somente leitura. Ela faz requisições autenticadas, mas **não cria, altera ou exclui dados**.
+
+No PowerShell do Windows, dentro de `backend`, execute:
+
+```powershell
+$env:NEXUS_SMOKE_BASE_URL='http://127.0.0.1:4000'
+$env:NEXUS_SMOKE_ALLOW_LOCAL='SIM'
+$env:NEXUS_SMOKE_ADMIN_USERNAME=Read-Host 'Login do administrador'
+$senha=Read-Host 'Senha do administrador' -AsSecureString
+$ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($senha)
+try { $env:NEXUS_SMOKE_ADMIN_PASSWORD=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+try { node smoke-admin.mjs }
+finally {
+  Remove-Item Env:NEXUS_SMOKE_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:NEXUS_SMOKE_ADMIN_USERNAME -ErrorAction SilentlyContinue
+  Remove-Item Env:NEXUS_SMOKE_ALLOW_LOCAL -ErrorAction SilentlyContinue
+  Remove-Item Env:NEXUS_SMOKE_BASE_URL -ErrorAction SilentlyContinue
+}
+```
+
+Exige **Node.js 20 ou superior no Windows**. Para produção, use `NEXUS_SMOKE_BASE_URL=https://SEU-DOMINIO-REAL` sem a variável `NEXUS_SMOKE_ALLOW_LOCAL`. Nunca execute o diagnóstico em HTTP remoto, nem compartilhe a senha no chat. O CI já testa esse diagnóstico com credenciais fictícias.
+
+## 6. Para funcionar na internet e ser comercializado
 
 Ainda serão necessários:
 - um servidor e um domínio/subdomínio público com HTTPS válido para a API;
