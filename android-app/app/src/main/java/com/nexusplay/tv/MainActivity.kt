@@ -66,7 +66,7 @@ import java.util.concurrent.Executors
 private val background = Color(0xFF08101F)
 private val accent = Color(0xFF4B9EFF)
 private val cardColor = Color(0xFF152849)
-// Uma fila limitada de trabalho encerra sessões sem abrir uma thread a cada navegação.
+// Um único executor encerra sessões sem abrir uma nova thread a cada navegação.
 private val playbackCleanupExecutor = Executors.newSingleThreadExecutor { runnable ->
     Thread(runnable, "nexus-playback-cleanup").apply { isDaemon = true }
 }
