@@ -24,12 +24,13 @@ jobs:
     timeout-minutes: 35
     env:
       NEXUS_RELEASE_API_URL: ${{ inputs.api_base_url }}
-      NEXUS_KEYSTORE_BASE64: ${{ secrets.NEXUS_ANDROID_KEYSTORE_BASE64 }}
-      NEXUS_KEYSTORE_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEYSTORE_PASSWORD }}
-      NEXUS_KEY_ALIAS: ${{ secrets.NEXUS_ANDROID_KEY_ALIAS }}
-      NEXUS_KEY_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checar configurações obrigatórias sem mostrar segredos
+        env:
+          NEXUS_KEYSTORE_BASE64: ${{ secrets.NEXUS_ANDROID_KEYSTORE_BASE64 }}
+          NEXUS_KEYSTORE_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEYSTORE_PASSWORD }}
+          NEXUS_KEY_ALIAS: ${{ secrets.NEXUS_ANDROID_KEY_ALIAS }}
+          NEXUS_KEY_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$NEXUS_KEYSTORE_BASE64" ] || [ -z "$NEXUS_KEYSTORE_PASSWORD" ] || [ -z "$NEXUS_KEY_ALIAS" ] || [ -z "$NEXUS_KEY_PASSWORD" ]; then
             echo "Faltam secrets de assinatura Android configurados no GitHub."
@@ -61,6 +62,11 @@ jobs:
         working-directory: android-app
         run: gradle --no-daemon --stacktrace assembleRelease "-PnexusReleaseApiBaseUrl=$NEXUS_RELEASE_API_URL"
       - name: Assinar e verificar o APK
+        env:
+          NEXUS_KEYSTORE_BASE64: ${{ secrets.NEXUS_ANDROID_KEYSTORE_BASE64 }}
+          NEXUS_KEYSTORE_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEYSTORE_PASSWORD }}
+          NEXUS_KEY_ALIAS: ${{ secrets.NEXUS_ANDROID_KEY_ALIAS }}
+          NEXUS_KEY_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
