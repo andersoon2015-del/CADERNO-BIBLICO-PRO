@@ -492,6 +492,26 @@ private fun NexusPlayApp() {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                if (isRefreshing && !demoMode) {
+                    Text("Sincronizando catálogo com o servidor...", color = Color(0xFF90C8FF))
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (catalogUnavailable && !demoMode) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(cardColor, RoundedCornerShape(12.dp))
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Catálogo temporariamente indisponível", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Confira a conexão da TV Box. Sua conta continua conectada.", color = Color.LightGray)
+                        OutlinedButton(onClick = {
+                            catalogRefresh++
+                            if (category == "favorites") favoriteRefresh++
+                        }, enabled = !isRefreshing) { Text("Tentar novamente") }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
                 val filtered = entries.filter {
                     val inCategory = when (category) {
                         "favorites" -> it.id in favoriteIds
@@ -511,7 +531,7 @@ private fun NexusPlayApp() {
                 if (!isRefreshing && filtered.isEmpty() && !catalogUnavailable) {
                     Text(
                         if (catalogQuery.isNotBlank()) "Nenhum título corresponde à busca."
-                        else if (category == "history") "Nenhum conteúdo aberto nesta sessão."
+                        else if (category == "history") "Nenhum conteúdo recente disponível."
                         else if (category == "favorites") "Sua lista de favoritos está vazia."
                         else "Nenhum conteúdo publicado nesta categoria.",
                         color = Color.LightGray,
@@ -537,6 +557,9 @@ private fun NexusPlayApp() {
                                 }
                             }.padding(20.dp)) {
                             Text(entry.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                            if (!demoMode && !entry.hasStream) {
+                                Text("Reprodução ainda não configurada", color = Color(0xFFFFC88A), fontSize = 12.sp)
+                            }
                             if (entry.synopsis.isNotBlank()) Text(entry.synopsis, color = Color.LightGray, maxLines = 2)
                             Spacer(Modifier.height(8.dp))
                             OutlinedButton(enabled = !demoMode, onClick = {
