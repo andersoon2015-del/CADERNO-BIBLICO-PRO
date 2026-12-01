@@ -12,6 +12,9 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Testar conexão e login com uma conta **viewer** de teste, nunca com credenciais
       administrativas nem senhas de produção.
 - [ ] Somente o build debug aceita URL HTTP local; o release exige API HTTPS pública.
+- [ ] No APK debug, testar **Testar conexão** com URL HTTP da rede de laboratório e com HTTPS.
+- [ ] Na versão release, confirmar que **Testar conexão** e **Entrar** rejeitam URL HTTP.
+- [ ] Simular desconexão durante o envio de login e confirmar que uma nova tentativa funciona sem reiniciar o app.
 
 ## Controle remoto
 - [ ] Na home cinematográfica, o foco inicial deve indicar **TV ao vivo**.
