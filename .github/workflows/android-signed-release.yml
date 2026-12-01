@@ -19,11 +19,11 @@ permissions:
 jobs:
   signed_release:
     name: Assinar APK privado de distribuição
-    if: ${{ inputs.confirm_ready == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       NEXUS_RELEASE_API_URL: ${{ inputs.api_base_url }}
+      NEXUS_CONFIRM_READY: ${{ inputs.confirm_ready }}
     steps:
       - name: Checar configurações obrigatórias sem mostrar segredos
         env:
@@ -32,6 +32,10 @@ jobs:
           NEXUS_KEY_ALIAS: ${{ secrets.NEXUS_ANDROID_KEY_ALIAS }}
           NEXUS_KEY_PASSWORD: ${{ secrets.NEXUS_ANDROID_KEY_PASSWORD }}
         run: |
+          if [ "$NEXUS_CONFIRM_READY" != "true" ]; then
+            echo "Operação bloqueada: confirme os requisitos comerciais antes da assinatura."
+            exit 1
+          fi
           if [ -z "$NEXUS_KEYSTORE_BASE64" ] || [ -z "$NEXUS_KEYSTORE_PASSWORD" ] || [ -z "$NEXUS_KEY_ALIAS" ] || [ -z "$NEXUS_KEY_PASSWORD" ]; then
             echo "Faltam secrets de assinatura Android configurados no GitHub."
             exit 1
