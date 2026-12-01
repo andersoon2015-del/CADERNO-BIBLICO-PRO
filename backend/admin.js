@@ -421,11 +421,32 @@ el('paymentForm').addEventListener('submit',async event=>{
   }catch(e){notice(e.message,true);}
 });
 
+// Evita disparar oito chamadas de API a cada tecla digitada.
+let filterDebounce;
 for(const id of ['clientSearch','clientFilter','paymentSearch','paymentFilter']){
-  el(id).addEventListener(id.endsWith('Filter')?'change':'input',()=>{
-    if(token)refresh().catch(e=>notice(e.message,true));
+  const isFilter=id.endsWith('Filter');
+  el(id).addEventListener(isFilter?'change':'input',()=>{
+    clearTimeout(filterDebounce);
+    if(!token)return;
+    const update=()=>refresh().catch(e=>notice(e.message,true));
+    if(isFilter)update();
+    else filterDebounce=setTimeout(update,300);
   });
 }
+el('refreshDashboard').addEventListener('click',async()=>{
+  if(!token)return;
+  const button=el('refreshDashboard');
+  button.disabled=true;
+  button.textContent='Atualizando…';
+  try{
+    await refresh();
+    notice('Dados do painel atualizados');
+  }catch(e){notice(e.message,true);}
+  finally{
+    button.disabled=false;
+    button.textContent='Atualizar dados';
+  }
+});
 
 function csvCell(value){
   const text=String(value??'');
