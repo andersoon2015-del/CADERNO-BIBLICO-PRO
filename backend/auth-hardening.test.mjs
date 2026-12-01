@@ -20,7 +20,8 @@ test('token emitido pelo sistema é válido e contém campos necessários',()=>{
 test('rejeita tokens muito grandes, inválidos e assinatura adulterada',()=>{
   const token=issueToken(account,secret);
   for(const invalid of ['',null,'x'.repeat(3000),token+'.x',
-    token.replace(/.$/,'x'),token.split('.')[0]+'.'+('*'.repeat(43))]){
+    token.slice(0,-1)+(token.endsWith('x')?'y':'x'),
+    token.split('.')[0]+'.'+('*'.repeat(43))]){
     assert.equal(readToken(invalid,secret),null);
   }
 });
