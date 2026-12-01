@@ -22,16 +22,14 @@ Se o fluxo passar, abra o job **Compilar APK instalável de teste**, acesse a ex
 Pré-requisitos: **Docker Desktop aberto** e conexão à internet para baixar as imagens.
 
 1. No GitHub, baixe o projeto em **Code → Download ZIP** e extraia.
-2. Abra a pasta `backend` no PowerShell.
-3. Execute:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\start-local.ps1
-```
-
+2. Abra a pasta extraída e execute com **dois cliques** o arquivo **`INICIAR-PAINEL-WINDOWS.cmd`**, na raiz do projeto.
+3. O script liga o PostgreSQL e a API pelo Docker e tenta abrir o navegador automaticamente.
 4. Na primeira execução, escolha usuário e senha de administrador (12 caracteres ou mais).
 5. Quando a API e o banco estiverem prontos, o script abrirá **automaticamente o painel real no navegador**. Se não abrir, acesse no **mesmo computador**: <http://localhost:4000/admin>.
 6. Nas próximas inicializações, o script **preserva o administrador existente**; use seu login anterior.
+7. Para encerrar com segurança, use **`PARAR-PAINEL-WINDOWS.cmd`**. O volume do banco é preservado; não utilize `docker compose down -v`.
+
+Como alternativa à abertura por dois cliques, é possível iniciar pelo PowerShell na pasta `backend` com `powershell -ExecutionPolicy Bypass -File .\\start-local.ps1`.
 
 Se o painel não abrir, confira se o Docker Desktop iniciou e consulte `docker compose logs api` dentro de `backend`. Não confunda `localhost` com um endereço acessível pela internet.
 
