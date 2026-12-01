@@ -55,6 +55,9 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Simular falha de URL/conexão com material próprio de teste: aparece
       `Tentar novamente`, com foco inicial visível para o controle remoto.
 - [ ] Pressionar OK em `Tentar novamente` permite nova tentativa.
+- [ ] Após erro no player Media3, pressionar **Tentar novamente**: a TV deve solicitar nova sessão em `/playback/start` e receber uma nova URL autorizada, sem reutilizar somente o player local.
+- [ ] Simular URL temporária que expira e depois restabelecer origem válida: nova autorização deve possibilitar a reprodução se o servidor liberar.
+- [ ] Verificar que a reconexão da mesma TV Box substitui sua sessão anterior sem consumir uma vaga extra.
 - [ ] Encerrar o player libera a sessão; após queda brusca de rede o backend
       deve expirar a sessão em até 90 segundos.
 - [ ] Pressionar Home do controle remoto durante a reprodução pausa o áudio/vídeo;
