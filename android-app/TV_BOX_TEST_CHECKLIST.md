@@ -64,6 +64,8 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Verificar que a reconexão da mesma TV Box substitui sua sessão anterior sem consumir uma vaga extra.
 - [ ] Encerrar o player libera a sessão; após queda brusca de rede o backend
       deve expirar a sessão em até 90 segundos.
+- [ ] Abrir e fechar o player repetidas vezes: verificar que o número de threads no processo não aumenta a cada encerramento.
+- [ ] Após várias reconexões da mesma TV Box, conferir que a API não mantém sessões antigas ativas indevidamente.
 - [ ] Pressionar Home do controle remoto durante a reprodução pausa o áudio/vídeo;
       ao retornar ao Nexus Play, a reprodução pode continuar se a sessão estiver válida.
 - [ ] Simular expiração da sessão de vídeo com login ainda válido: deve aparecer
