@@ -22,7 +22,9 @@ function passwordFromStdin() {
 let pass;
 try{
   pass=process.env.NEXUS_ADMIN_PASSWORD_STDIN==='1'
-    ? passwordFromStdin() : process.env.NEXUS_ADMIN_PASSWORD;
+    ? (process.env.NEXUS_ADMIN_PASSWORD_STDIN_TRIM_NEWLINE==='1'
+        ? passwordFromStdin().replace(/\r?\n$/, '') : passwordFromStdin())
+    : process.env.NEXUS_ADMIN_PASSWORD;
 }catch{
   console.error('Não foi possível receber a senha administrativa pelo stdin.');
   process.exit(1);
