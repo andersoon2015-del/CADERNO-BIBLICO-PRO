@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('./admin.html',import.meta.url),'utf8');
 const js=readFileSync(new URL('./admin.js',import.meta.url),'utf8');
 const requiredSections=['overview','clients','plans-section','finance','content','renewals-section'];
-const requiredElements=['loginForm','dashboard','publicHeader','logout','adminNav','goClients',
+const requiredElements=['loginForm','dashboard','publicHeader','logout','refreshDashboard','adminNav','goClients',
   'metrics','summary','monthlyFinance','attentionClients','attentionPayments','contents','plans','renewals','payments','users','paymentForm',
   'paymentUser','planForm','userForm','paymentFilter','paymentSearch','clientFilter',
   'clientSearch','exportClients','exportPayments','passwordDialog','passwordResetForm','notice'];
@@ -49,4 +49,12 @@ test('Visual escolhido, SVGs internos e recebimentos exclusivamente manuais',()=
   assert.doesNotMatch(html,/Gerenciar clientes →/);
   assert.match(html,/exclusivamente manuais/);
   assert.doesNotMatch(html,/<script[^>]+src="https?:/);
+});
+
+
+test('Atualização manual e filtros com debounce permanecem disponíveis',()=>{
+  assert.match(html,/id="refreshDashboard"/);
+  assert.match(js,/el\('refreshDashboard'\)\.addEventListener\('click'/);
+  assert.match(js,/filterDebounce=setTimeout\(update,300\)/);
+  assert.match(js,/button\.disabled=true/);
 });
