@@ -15,6 +15,12 @@ comercial assinado. **Pagamentos e renovações são exclusivamente manuais.**
 
 A versão do APK de avaliação está identificada como **0.2.0-beta.1**. O fluxo beta reúne os testes existentes e disponibiliza o APK debug pela execução Android. O painel de demonstração online é **fictício e independente do backend**. Teste com dados fictícios primeiro.
 
+### Abrir painel de verdade com dois cliques (Windows)
+
+Com **Docker Desktop instalado e aberto**, baixe o ZIP do projeto, extraia e clique duas vezes em **`INICIAR-PAINEL-WINDOWS.cmd`**. Na primeira execução escolha login e senha do administrador. Após iniciar a API, o navegador abrirá `http://localhost:4000/admin`. Para encerrar **sem apagar o banco**, use **`PARAR-PAINEL-WINDOWS.cmd`**.
+
+Esses atalhos são apenas para **teste local com dados fictícios**. Não colocam o servidor na internet e não substituem a configuração HTTPS de produção.
+
 ## Quero ver como funciona
 
 ### Demonstração publicada na internet
