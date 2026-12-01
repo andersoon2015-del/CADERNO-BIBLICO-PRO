@@ -989,13 +989,14 @@ private fun PlayerContent(stream: String, playbackGeneration: Int, onReconnect: 
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
-                    resumeWhenForeground = player.isPlaying
+                    // Mesmo em buffering, preservar a intenção de reproduzir ao retornar.
+                    resumeWhenForeground = player.playWhenReady
                     player.pause()
                 }
                 Lifecycle.Event.ON_START -> {
                     if (resumeWhenForeground) {
-                        player.play()
                         resumeWhenForeground = false
+                        player.play()
                     }
                 }
                 else -> Unit
