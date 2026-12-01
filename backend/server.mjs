@@ -2,6 +2,7 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {Pool} from 'pg';
+import {hardenHttpServer} from './http-hardening.mjs';
 import {hashPassword,verifyPassword,issueToken,readToken} from './auth.mjs';
 
 const port=Number(process.env.PORT||4000);
@@ -447,6 +448,7 @@ const server=http.createServer(async(req,res)=>{
     send(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor'});
   }
 });
+hardenHttpServer(server);
 server.listen(port,'0.0.0.0',()=>console.log('Nexus Play API escutando na porta '+port));
 
 async function shutdown(signal){
