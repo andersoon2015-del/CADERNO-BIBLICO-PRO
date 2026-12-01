@@ -3,6 +3,7 @@ name: Compilar APK Android TV (teste)
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     paths:
       - 'android-app/**'
