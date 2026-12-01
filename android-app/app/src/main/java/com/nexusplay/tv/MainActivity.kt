@@ -945,19 +945,18 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
                 CircularProgressIndicator(color = accent)
                 Text("Autorizando reprodução...", color = Color.White)
             }
-            else -> PlayerContent(stream)
+            else -> PlayerContent(stream, onReconnect = { authorizationAttempt++ })
         }
     }
 }
 
 @Composable
-private fun PlayerContent(stream: String) {
+private fun PlayerContent(stream: String, onReconnect: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var retry by remember(stream) { mutableIntStateOf(0) }
-    var playbackError by remember(stream, retry) { mutableStateOf(false) }
-    var playbackErrorMessage by remember(stream, retry) { mutableStateOf("") }
-    var buffering by remember(stream, retry) { mutableStateOf(true) }
-    val player = remember(stream, retry) {
+    var playbackError by remember(stream) { mutableStateOf(false) }
+    var playbackErrorMessage by remember(stream) { mutableStateOf("") }
+    var buffering by remember(stream) { mutableStateOf(true) }
+    val player = remember(stream) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(stream)))
         }
@@ -1052,7 +1051,8 @@ private fun PlayerContent(stream: String) {
                 }
                 Text(playbackErrorMessage, color = Color.White)
                 Button(
-                    onClick = { retry++ },
+                    // Reautorizar no servidor também renova URLs de transmissão expiradas.
+                    onClick = onReconnect,
                     modifier = Modifier.focusRequester(mediaRetryFocus)
                         .onFocusChanged { mediaRetryFocused = it.isFocused }
                         .border(
