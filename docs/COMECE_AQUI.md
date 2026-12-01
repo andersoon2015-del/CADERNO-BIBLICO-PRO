@@ -69,6 +69,6 @@ Ainda serão necessários:
 - testes em TV Box real, incluindo login, favoritos, vídeo, pagamento manual e encerramento de sessão;
 - compilação do APK release com o **domínio real** e assinatura privada Android.
 
-A referência para um servidor Linux está em [backend/README.md](../backend/README.md), [deploy-prod.sh](../backend/deploy-prod.sh) e [android-app/RELEASE.md](../android-app/RELEASE.md). **Não use o domínio de exemplo da compilação de CI** nem compartilhe o APK debug como produto comercial.
+A referência para um servidor Linux está em [backend/README.md](../backend/README.md), [deploy-prod.sh](../backend/deploy-prod.sh) e [android-app/RELEASE.md](../android-app/RELEASE.md). O processo de [geração de APK assinado](https://github.com/andersoon2015-del/NEXUS-PLAY/actions/workflows/android-signed-release.yml) exige domínio HTTPS real, confirmação explícita de prontidão e secrets privados de assinatura; ele não foi executado sem essas configurações. **Não use o domínio de exemplo da compilação de CI** nem compartilhe o APK debug como produto comercial.
 
 Sem acesso ao servidor, domínio e credenciais de infraestrutura, não é possível realizar a implantação comercial completa a partir do repositório sozinho.
