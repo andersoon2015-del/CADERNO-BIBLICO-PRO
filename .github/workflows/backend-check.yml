@@ -186,6 +186,15 @@ jobs:
           fi
           printf '%s' "$NEXUS_ADMIN_PASSWORD" | docker_admin SIM
           test "$(psql "$DATABASE_URL" -Atc "SELECT token_version FROM users WHERE username='admin_docker_ci'")" = "1"
+      - name: Testar criacao de administrador por pipe Windows (quebra final)
+        run: |
+          printf '%s\n' "$NEXUS_ADMIN_PASSWORD" | docker run --rm -i --network host \
+            -e DATABASE_URL \
+            -e NEXUS_ADMIN_USERNAME=admin_pipe_ci \
+            -e NEXUS_ADMIN_PASSWORD_STDIN=1 \
+            -e NEXUS_ADMIN_PASSWORD_STDIN_TRIM_NEWLINE=1 \
+            nexus-play-backend:ci node bootstrap-admin.mjs
+          test "$(psql "$DATABASE_URL" -Atc "SELECT COUNT(*) FROM users WHERE username='admin_pipe_ci' AND role='admin'")" = "1"
       - name: Validar migração de revogação de tokens (idempotente)
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_token_version.sql
