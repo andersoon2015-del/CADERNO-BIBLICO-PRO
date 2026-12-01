@@ -94,6 +94,13 @@ if ($null -ne $adminUsername) {
   Write-Host 'Entre com o usuario e a senha ja cadastrados anteriormente.'
 }
 Write-Host 'Para parar: docker compose down'
+# Abrir o painel automaticamente somente após a API e o banco responderem.
+try {
+  Start-Process 'http://localhost:4000/admin' -ErrorAction Stop
+  Write-Host 'Painel aberto no navegador do computador.'
+} catch {
+  Write-Host 'Abra manualmente no navegador: http://localhost:4000/admin'
+}
 
 if ($EnableLanTest) {
   Write-Host ''
