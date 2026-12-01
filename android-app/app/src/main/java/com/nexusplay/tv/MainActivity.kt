@@ -61,10 +61,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Executors
 
 private val background = Color(0xFF08101F)
 private val accent = Color(0xFF4B9EFF)
 private val cardColor = Color(0xFF152849)
+// Uma fila limitada de trabalho encerra sessões sem abrir uma thread a cada navegação.
+private val playbackCleanupExecutor = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "nexus-playback-cleanup").apply { isDaemon = true }
+}
+
 // A versão debug pode apontar para uma API de teste na rede local da TV Box.
 // A versão release usa exclusivamente o endpoint HTTPS incorporado na compilação.
 @Volatile private var currentApiBaseUrl = BuildConfig.API_BASE_URL
@@ -898,11 +904,11 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
         val id = sessionId
         onDispose {
             if (id != null) {
-                // Encerramento best-effort; o TTL de 90 segundos cobre desligamentos inesperados.
-                Thread {
+                // Encerramento best-effort fora da UI; o TTL cobre quedas inesperadas.
+                playbackCleanupExecutor.execute {
                     try { request("/playback/$id/stop", JSONObject(), token) }
                     catch (_: Exception) { }
-                }.start()
+                }
             }
         }
     }
