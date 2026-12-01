@@ -109,6 +109,16 @@ jobs:
           if env -u DATABASE_URL -u NEXUS_JWT_SECRET NEXUS_ENV_FILE="$RUNNER_TEMP/nexus-prod-ci.env" CONFIRM_NEXUS_DEPLOY=SIM bash backend/deploy-prod.sh >/dev/null 2>&1; then
             echo "Implantação não deve ocorrer sem confirmação de backup externo"; exit 1
           fi
+      - name: Conferir atalhos de um clique do Windows
+        run: |
+          test -f INICIAR-PAINEL-WINDOWS.cmd
+          test -f PARAR-PAINEL-WINDOWS.cmd
+          grep -Fq 'backend\start-local.ps1' INICIAR-PAINEL-WINDOWS.cmd
+          grep -Fq 'docker compose -f compose.yaml down' PARAR-PAINEL-WINDOWS.cmd
+          if grep -Eq 'compose .*down -v|docker volume rm' PARAR-PAINEL-WINDOWS.cmd; then
+            echo "Parada nao deve excluir volume do banco"
+            exit 1
+          fi
       - name: Verificar sintaxe do iniciador PowerShell Windows
         shell: pwsh
         run: |
