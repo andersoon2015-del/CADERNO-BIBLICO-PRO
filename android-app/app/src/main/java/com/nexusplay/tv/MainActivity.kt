@@ -109,6 +109,8 @@ private fun request(path: String, body: JSONObject? = null, token: String? = nul
     val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
+    // Não encaminhar credenciais a servidores inesperados em redirecionamentos.
+    connection.instanceFollowRedirects = false
     return try {
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
         if (body != null) {
@@ -129,9 +131,11 @@ private fun requestWithMethod(path: String, method: String, token: String): Stri
     val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
-    connection.requestMethod = method
-    connection.setRequestProperty("Authorization", "Bearer $token")
+    // Não encaminhar credenciais a servidores inesperados em redirecionamentos.
+    connection.instanceFollowRedirects = false
     return try {
+        connection.requestMethod = method
+        connection.setRequestProperty("Authorization", "Bearer $token")
         val status = connection.responseCode
         val result = (if (status in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
