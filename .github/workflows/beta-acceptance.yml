@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'backend/**'
+      - 'android-app/**'
+      - '.github/workflows/backend-check.yml'
+      - '.github/workflows/android-tv-debug.yml'
+      - '.github/workflows/android-release-check.yml'
       - '.github/workflows/beta-acceptance.yml'
 
 permissions:
@@ -43,3 +48,23 @@ jobs:
           fi
           echo "BETA APROVADA EM CI: compilação e testes automatizados passaram."
           echo "FALTAM: hospedagem HTTPS real, conteúdos licenciados, APK assinado e testes numa TV Box."
+      - name: Publicar resumo do estado beta
+        if: always()
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          APK_RESULT: ${{ needs.android_debug.result }}
+          RELEASE_RESULT: ${{ needs.android_release.result }}
+        run: |
+          {
+            echo "## Nexus Play Beta — Validação automática"
+            echo ""
+            echo "| Componente | Resultado |"
+            echo "|---|---|"
+            echo "| API + painel + PostgreSQL | $BACKEND_RESULT |"
+            echo "| APK Android TV debug | $APK_RESULT |"
+            echo "| Release técnico sem assinatura | $RELEASE_RESULT |"
+            echo ""
+            echo "O arquivo **nexus-play-android-tv-debug** está nos artefatos da execução do job Android."
+            echo ""
+            echo "**Aprovação em CI não indica publicação comercial.** Faltam domínio HTTPS real, backups, mídia licenciada, TV Box física e assinatura privada."
+          } >> "$GITHUB_STEP_SUMMARY"
