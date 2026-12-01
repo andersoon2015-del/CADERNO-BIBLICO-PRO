@@ -843,6 +843,8 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
             val json = JSONObject(result)
             sessionId = json.getString("session_id")
             approvedUrl = json.getString("stream_url")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (needsNewLogin(e)) onSessionExpired()
             else playError = when (e) {
@@ -865,6 +867,8 @@ private fun VideoScreen(entry: Entry, token: String, deviceId: String,
                 withContext(Dispatchers.IO) {
                     request("/playback/$id/heartbeat", JSONObject(), token)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (e is ApiHttpException && e.status == 403) {
                     // Uma sessão de playback pode expirar sem invalidar o login do usuário.
@@ -951,6 +955,7 @@ private fun PlayerContent(stream: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var retry by remember(stream) { mutableIntStateOf(0) }
     var playbackError by remember(stream, retry) { mutableStateOf(false) }
+    var playbackErrorMessage by remember(stream, retry) { mutableStateOf("") }
     var buffering by remember(stream, retry) { mutableStateOf(true) }
     val player = remember(stream, retry) {
         ExoPlayer.Builder(context).build().apply {
@@ -986,6 +991,17 @@ private fun PlayerContent(stream: String) {
                     playbackState == Player.STATE_IDLE
             }
             override fun onPlayerError(error: PlaybackException) {
+                playbackErrorMessage = when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                        "A conexão com a internet falhou durante a reprodução."
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                        "A transmissão não está disponível no endereço configurado."
+                    PlaybackException.ERROR_CODE_DECODING_FAILED ->
+                        "Esta TV Box não conseguiu decodificar o vídeo."
+                    else -> "O vídeo não pôde ser reproduzido. Confira a transmissão e tente novamente."
+                }
                 playbackError = true
                 buffering = false
             }
@@ -1034,8 +1050,7 @@ private fun PlayerContent(stream: String) {
                 LaunchedEffect(playbackError) {
                     if (playbackError) mediaRetryFocus.requestFocus()
                 }
-                Text("O vídeo não pôde ser reproduzido. Confira a rede.",
-                    color = Color.White)
+                Text(playbackErrorMessage, color = Color.White)
                 Button(
                     onClick = { retry++ },
                     modifier = Modifier.focusRequester(mediaRetryFocus)
