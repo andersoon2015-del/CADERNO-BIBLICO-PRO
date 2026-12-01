@@ -536,3 +536,22 @@ segura. Todas as sessões existentes dessa conta são revogadas.
 
 No pipeline CI, as credenciais utilizadas são exclusivamente fictícias.
 Nenhuma conta administrativa real foi criada nesta etapa.
+
+## Limites HTTP e verificação da imagem Docker
+
+A API Node aplica limites conservadores de conexões e tempo:
+15 segundos para cabeçalhos, 30 segundos para recebimento da requisição,
+5 segundos para conexões ociosas keep-alive e até 100 requisições por
+conexão. Também existe um tempo de inatividade do socket de 35 segundos.
+Essas medidas são apenas uma camada adicional e não substituem
+rate limiting no proxy HTTPS, proteção de infraestrutura e monitoramento.
+
+O pipeline de integração agora executa dois tipos de verificação:
+1. Testa os limites HTTP e os fluxos da API com dados fictícios.
+2. Constrói a mesma imagem Docker usada pela implantação e a inicializa
+   temporariamente contra o PostgreSQL de testes, consultando `/ready`.
+   O container de teste é encerrado e removido em seguida.
+
+A imagem inclui os módulos de autenticação, configuração administrativa
+e limites HTTP. Essas validações ocorrem somente no GitHub Actions;
+não há conexão com o banco ou servidor de produção.
