@@ -27,6 +27,9 @@ Use somente canais e transmissões de teste autorizadas.
 - [ ] Em **Minha conta**, o botão de voltar deve iniciar selecionado.
 - [ ] No reprodutor, a tecla Voltar deve retornar ao catálogo sem encerrar
       automaticamente a conta.
+- [ ] Enquanto a TV reproduz um canal de teste, alterar seu título no painel; ao voltar pelo botão **Voltar** do player, o catálogo deve atualizar o título.
+- [ ] Repetir o teste usando a tecla **Voltar** do controle remoto, em vez do botão na tela.
+- [ ] Despublicar conteúdo durante a reprodução de teste: ao voltar ao catálogo ele não deve continuar listado após a atualização.
 
 ## Sincronização do catálogo com o painel
 - [ ] Cadastrar um canal de teste autorizado no painel sem publicar: não deve aparecer na TV Box.
