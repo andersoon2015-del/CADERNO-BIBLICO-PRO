@@ -1,15 +1,38 @@
 import {Pool} from 'pg';
 import {randomUUID} from 'node:crypto';
+import {readSync} from 'node:fs';
 import {hashPassword} from './auth.mjs';
 import {checkAdminBootstrapConfig} from './admin-bootstrap-config.mjs';
 
-const errors=checkAdminBootstrapConfig(process.env);
+// A senha do primeiro administrador pode entrar pelo stdin (pipe privado),
+// sem ficar no histórico do shell ou nos argumentos do processo Docker.
+function passwordFromStdin() {
+  const chunks=[];
+  let size=0;
+  const buffer=Buffer.alloc(256);
+  while(true){
+    const count=readSync(0,buffer,0,buffer.length,null);
+    if(count===0)break;
+    size+=count;
+    if(size>4096)throw Error('Senha recebida excede o limite permitido');
+    chunks.push(Buffer.from(buffer.subarray(0,count)));
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+let pass;
+try{
+  pass=process.env.NEXUS_ADMIN_PASSWORD_STDIN==='1'
+    ? passwordFromStdin() : process.env.NEXUS_ADMIN_PASSWORD;
+}catch{
+  console.error('Não foi possível receber a senha administrativa pelo stdin.');
+  process.exit(1);
+}
+const errors=checkAdminBootstrapConfig({...process.env,NEXUS_ADMIN_PASSWORD:pass});
 if(errors.length){
   for(const error of errors)console.error('Configuração inválida:',error);
   process.exit(1);
 }
 const name=process.env.NEXUS_ADMIN_USERNAME;
-const pass=process.env.NEXUS_ADMIN_PASSWORD;
 const allowReset=process.env.CONFIRM_ADMIN_PASSWORD_RESET==='SIM';
 const pool=new Pool({connectionString:process.env.DATABASE_URL,
   ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:true}:undefined});
