@@ -88,19 +88,28 @@ private class ApiHttpException(val status: Int) : Exception("HTTP $status")
 private fun needsNewLogin(error: Exception): Boolean =
     error is ApiHttpException && (error.status == 401 || error.status == 403)
 
+// Use the same URL restrictions for login and for connection diagnostics.
+private fun validApiAddress(address: String): Boolean {
+    val url = runCatching { URL(address) }.getOrNull() ?: return false
+    return url.host.isNotBlank() &&
+        (url.protocol == "https" || (BuildConfig.DEBUG && url.protocol == "http")) &&
+        url.userInfo == null && url.query == null && url.ref == null &&
+        (url.path.isEmpty() || url.path == "/")
+}
+
 // API calls must not run on the main thread. The caller uses Dispatchers.IO.
 private fun request(path: String, body: JSONObject? = null, token: String? = null): String {
     val connection = (URL(currentApiBaseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection)
     connection.connectTimeout = 10000
     connection.readTimeout = 10000
-    if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-    if (body != null) {
-        connection.requestMethod = "POST"
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
-        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-    }
     return try {
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+        if (body != null) {
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        }
         val status = connection.responseCode
         val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: ""
@@ -347,12 +356,8 @@ private fun NexusPlayApp() {
             serverTestMessage = serverTestMessage,
             onTestServer = {
                 val address = serverUrl.trim().trimEnd('/')
-                val url = runCatching { URL(address) }.getOrNull()
-                if (url == null || url.host.isNullOrBlank() ||
-                    (url.protocol != "https" && url.protocol != "http") ||
-                    url.userInfo != null || url.query != null || url.ref != null ||
-                    (url.path.isNotEmpty() && url.path != "/")) {
-                    serverTestMessage = "Endereço inválido. Verifique o IP e a porta."
+                if (!validApiAddress(address)) {
+                    serverTestMessage = "Endereço inválido. Testes HTTP apenas no APK debug; produção exige HTTPS."
                 } else {
                     currentApiBaseUrl = address
                     serverTestMessage = ""
@@ -364,11 +369,7 @@ private fun NexusPlayApp() {
             onPasswordChange = { password = it },
             onLogin = {
                 val address = if (BuildConfig.DEBUG) serverUrl.trim().trimEnd('/') else BuildConfig.API_BASE_URL
-                val url = runCatching { URL(address) }.getOrNull()
-                if (url == null || url.host.isNullOrBlank() ||
-                    (url.protocol != "https" && !(BuildConfig.DEBUG && url.protocol == "http")) ||
-                    url.userInfo != null || url.query != null || url.ref != null ||
-                    (url.path.isNotEmpty() && url.path != "/")) {
+                if (!validApiAddress(address)) {
                     errorMessage = "Informe um endereço válido: http://IP-DA-REDE:4000 ou https://seu-dominio"
                 } else {
                     currentApiBaseUrl = address
