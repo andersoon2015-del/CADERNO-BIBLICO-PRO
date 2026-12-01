@@ -585,3 +585,38 @@ próprio sistema continuam compatíveis, com validade de até 8 horas.
 Essa verificação não substitui proteção HTTPS, armazenamento seguro
 do token no cliente ou o controle de sessões no banco. Testes de
 regressão estão em `backend/auth-hardening.test.mjs`.
+
+## Primeiro administrador no servidor publicado — sem senha no comando
+
+Depois de executar a implantação controlada e confirmar que o contêiner
+`api` está funcionando, no terminal privado do **servidor Linux**, entre
+no diretório `backend` e execute:
+
+```bash
+bash create-admin-prod.sh
+```
+
+O procedimento verifica a configuração de produção e solicita o nome
+do administrador e uma senha (digitada sem aparecer na tela). Ele
+envia a senha ao programa no contêiner **somente pela entrada padrão**,
+sem passá-la como argumento de `docker`, incluir em URL, registrar no
+repositório nem colocá-la em `.env.production`. A API e o banco não
+precisam expor portas para essa operação. Ele exige terminal interativo,
+não servindo para execução automática em GitHub Actions.
+
+Se o administrador já existir, a execução comum é recusada. Uma
+redefinição intencional, que revoga as sessões atuais, requer:
+
+```bash
+CONFIRM_ADMIN_PASSWORD_RESET=SIM bash create-admin-prod.sh
+```
+
+Use somente quando necessário e com acesso controlado ao servidor. Não
+coloque senhas no histórico de comandos ou em mensagens. Antes de usar,
+confirme backup externo e HTTPS; depois faça login no painel real.
+
+A imagem Docker de produção contém o módulo `bootstrap-admin.mjs`,
+que aceita `NEXUS_ADMIN_PASSWORD_STDIN=1` apenas quando solicitado.
+O pipeline CI testa criação, bloqueio contra repetição e redefinição
+usando exclusivamente PostgreSQL e credenciais descartáveis de teste.
+Nenhum administrador real foi criado nesta conversa.
