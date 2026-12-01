@@ -42,6 +42,8 @@ jobs:
       - name: Verificar sintaxe
         run: |
           node --check backend/server.mjs
+          node --check backend/http-hardening.mjs
+          node --check backend/http-hardening.test.mjs
           node --check backend/auth.mjs
           node --check backend/bootstrap-admin.mjs
           node --check backend/admin-bootstrap-config.mjs
@@ -61,6 +63,7 @@ jobs:
           node --test backend/production-preflight.test.mjs
           node --test backend/verify-production.test.mjs
           node --test backend/admin-bootstrap-config.test.mjs
+          node --test backend/http-hardening.test.mjs
           bash -n backend/migrate-prod.sh
           bash -n backend/deploy-prod.sh
           if NEXUS_ENV_FILE=arquivo-que-nao-existe.env bash backend/deploy-prod.sh >/dev/null 2>&1; then
