@@ -27,7 +27,11 @@ export function readToken(token,secret) {
       !/^[A-Za-z0-9_-]+$/.test(payload) ||
       !/^[A-Za-z0-9_-]+$/.test(signature)) return null;
   const expected = createHmac('sha256',secret).update(payload).digest();
-  let provided;try{provided=Buffer.from(signature,'base64url');}catch{return null;}
+  let provided;
+  try {
+    provided=Buffer.from(signature,'base64url');
+    if(provided.toString('base64url')!==signature) return null;
+  }catch{return null;}
   if(provided.length!==expected.length || !timingSafeEqual(provided,expected))return null;
   let data;
   try {
