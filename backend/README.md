@@ -572,3 +572,16 @@ nesses modelos por senhas verdadeiras.
 limpa o histórico do Git e não substitui a rotação de credenciais. Caso
 algum segredo tenha sido publicado, revogue-o e gere outro imediatamente;
 faça também a remoção apropriada do histórico, se necessária.
+
+## Verificação reforçada de tokens de sessão
+
+Os tokens assinados do Nexus Play agora têm limites de tamanho e validação
+estrita do formato de codificação, assinatura, versão, papel de usuário e
+prazo de validade. Tokens malformados são rejeitados com falha de
+autenticação, sem carregar dados ou conceder permissões.
+
+O limite máximo aceito é de 2048 caracteres. Os tokens emitidos pelo
+próprio sistema continuam compatíveis, com validade de até 8 horas.
+Essa verificação não substitui proteção HTTPS, armazenamento seguro
+do token no cliente ou o controle de sessões no banco. Testes de
+regressão estão em `backend/auth-hardening.test.mjs`.
