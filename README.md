@@ -7,6 +7,14 @@ gerenciamento de clientes e de conteúdos de distribuição autorizada.
 não há servidor público de produção, nem conteúdo real incluído, nem APK
 comercial assinado. **Pagamentos e renovações são exclusivamente manuais.**
 
+## Caminho mais rápido para testar a beta
+
+**[COMECE AQUI: painel real no Windows + APK na TV Box](docs/COMECE_AQUI.md)**
+
+**[Validação beta completa (API, banco, painel e compilação Android)](https://github.com/andersoon2015-del/NEXUS-PLAY/actions/workflows/beta-acceptance.yml)**
+
+A versão do APK de avaliação está identificada como **0.2.0-beta.1**. O fluxo beta reúne os testes existentes e disponibiliza o APK debug pela execução Android. O painel de demonstração online é **fictício e independente do backend**. Teste com dados fictícios primeiro.
+
 ## Quero ver como funciona
 
 ### Demonstração publicada na internet
@@ -87,7 +95,7 @@ projetor, rolos de filme, película e pipoca.
 
 ### Verificar a conexão da TV Box antes de entrar
 
-Nas próximas compilações do APK **debug**, o login inclui o botão
+Nas compilações atuais do APK **debug**, o login inclui o botão
 **Testar conexão com o servidor**. Ele consulta `/ready` e mostra se
 a API e o PostgreSQL respondem. O botão não faz login, não modifica
 clientes e não confirma pagamentos. Se mostrar erro, confira se o
