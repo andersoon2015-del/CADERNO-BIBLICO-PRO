@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
 
 4. Na primeira execução, escolha usuário e senha de administrador (12 caracteres ou mais).
-5. Abra no **mesmo computador**: <http://localhost:4000/admin>.
+5. Quando a API e o banco estiverem prontos, o script abrirá **automaticamente o painel real no navegador**. Se não abrir, acesse no **mesmo computador**: <http://localhost:4000/admin>.
 6. Nas próximas inicializações, o script **preserva o administrador existente**; use seu login anterior.
 
 Se o painel não abrir, confira se o Docker Desktop iniciou e consulte `docker compose logs api` dentro de `backend`. Não confunda `localhost` com um endereço acessível pela internet.
