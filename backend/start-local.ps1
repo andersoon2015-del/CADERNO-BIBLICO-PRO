@@ -63,12 +63,13 @@ if ([int]($adminCount | Select-Object -Last 1) -eq 0) {
   finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
   if ($password.Length -lt 12) { throw 'A senha precisa ter pelo menos 12 caracteres.' }
   $env:NEXUS_ADMIN_USERNAME=$adminUsername
-  $env:NEXUS_ADMIN_PASSWORD=$password
   try {
-    docker compose -f compose.yaml run --rm -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD api node bootstrap-admin.mjs
+    # Enviar a senha pela entrada do processo, sem incluir no ambiente do container.
+    # PowerShell acrescenta uma quebra de linha ao pipe; o bootstrap remove apenas
+    # essa quebra terminal (e preserva os demais caracteres da senha).
+    $password | docker compose -f compose.yaml run --rm -T -e NEXUS_ADMIN_USERNAME -e NEXUS_ADMIN_PASSWORD_STDIN=1 api node bootstrap-admin.mjs
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar administrador.' }
   } finally {
-    Remove-Item Env:NEXUS_ADMIN_PASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:NEXUS_ADMIN_USERNAME -ErrorAction SilentlyContinue
     $password=$null
   }
