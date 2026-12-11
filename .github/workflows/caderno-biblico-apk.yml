@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Conferir e extrair o projeto
@@ -25,6 +25,8 @@ jobs:
         run: python3 updates/interface_19.py CadernoBiblicoPro
       - name: Corrigir importação e leitura de livros 19.0.1
         run: python3 updates/fix_library_19_0_1.py CadernoBiblicoPro
+      - name: Aplicar proteção de estabilidade 19.0.2
+        run: python3 updates/fix_library_19_0_2.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -73,13 +75,40 @@ jobs:
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
-          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v19.0.1.apk
+          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v19.0.2.apk
           cp CONTEUDO.txt dist/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v19.0.1.apk
-          (cd dist && sha256sum Caderno-Biblico-Pro-v19.0.1.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v19.0.2.apk
+          (cd dist && sha256sum Caderno-Biblico-Pro-v19.0.2.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: Caderno-Biblico-Pro-APK
           path: dist/
           retention-days: 30
           if-no-files-found: error
+
+      - name: Compilar testes reais de Android
+        working-directory: CadernoBiblicoPro
+        run: gradle --no-daemon -Pandroid.useAndroidX=true :app:assembleDebugAndroidTest
+      - name: Habilitar aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Testar importação e reabertura de livros no Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash updates/run_library_smoke.sh
+      - name: Guardar diagnóstico dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Diagnostico-Android-19.0.2
+          path: |
+            smoke-result.txt
+            smoke-logcat.txt
+          if-no-files-found: ignore
