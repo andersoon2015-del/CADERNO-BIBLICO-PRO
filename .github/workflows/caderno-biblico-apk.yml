@@ -60,7 +60,7 @@ jobs:
         run: python3 tools/check_candidate.py --require-toolchain
       - name: Compilar APK de teste
         working-directory: CadernoBiblicoPro
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon -Pandroid.useAndroidX=true :app:assembleDebug
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
