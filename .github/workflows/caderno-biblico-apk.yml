@@ -19,6 +19,8 @@ jobs:
           echo '7e9ea2af7df6ba50799212dbf78aeb6801fab341317ad541bb047b2226ce6de8  Caderno_Biblico_Pro_v18.1.0_Projeto.zip' | sha256sum -c -
           unzip -q Caderno_Biblico_Pro_v18.1.0_Projeto.zip
           test -f CadernoBiblicoPro/app/build.gradle
+      - name: Aplicar revisão da interface 18.2.0
+        run: python3 updates/interface_18_2.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,6 +53,9 @@ jobs:
         run: |
           if python3 tools/prepare_bible.py; then
             echo 'Bíblia Livre incluída no APK.' > ../CONTEUDO.txt
+          elif python3 ../updates/prepare_osis.py .; then
+            echo 'Bíblia Livre 2018.2.0 TR incluída, convertida do OSIS oficial e validada.' > ../CONTEUDO.txt
+            python3 -c 'from pathlib import Path; p=Path("app/src/main/java/br/com/cadernobiblico/pro/Bible.java"); s=p.read_text(); p.write_text(s.replace("Texto extraído do USFX, sem notas e formatação original.", "Fonte adicional: https://github.com/blivre/BibliaLivre/releases/tag/2018.2.0 — Texto Recebido, CC BY 3.0 Brasil. Convertido do OSIS, sem notas e formatação original."))'
           else
             echo 'Bíblia completa não incluída: será necessário importar a tradução manualmente.' > ../CONTEUDO.txt
             echo '::warning::Bíblia completa indisponível; APK de teste seguirá sem ela.'
@@ -64,10 +69,10 @@ jobs:
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
-          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v18.1.0.apk
+          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v18.2.0.apk
           cp CONTEUDO.txt dist/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v18.1.0.apk
-          (cd dist && sha256sum Caderno-Biblico-Pro-v18.1.0.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v18.2.0.apk
+          (cd dist && sha256sum Caderno-Biblico-Pro-v18.2.0.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: Caderno-Biblico-Pro-APK
