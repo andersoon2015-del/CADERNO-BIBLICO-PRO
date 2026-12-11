@@ -1,0 +1,60 @@
+name: Compilar APK Caderno Bíblico Pro
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Caderno_Biblico_Pro_v18.1.0_Projeto.zip'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir e extrair o projeto
+        run: |
+          echo '7e9ea2af7df6ba50799212dbf78aeb6801fab341317ad541bb047b2226ce6de8  Caderno_Biblico_Pro_v18.1.0_Projeto.zip' | sha256sum -c -
+          unzip -q Caderno_Biblico_Pro_v18.1.0_Projeto.zip
+          test -f CadernoBiblicoPro/app/build.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Testes locais
+        working-directory: CadernoBiblicoPro
+        run: bash tests/run.sh
+      - name: Tentar incluir Bíblia Livre
+        working-directory: CadernoBiblicoPro
+        run: |
+          if python3 tools/prepare_bible.py; then
+            echo 'Bíblia Livre incluída no APK.' > ../CONTEUDO.txt
+          else
+            echo 'Bíblia completa não incluída: será necessário importar a tradução manualmente.' > ../CONTEUDO.txt
+            echo '::warning::Bíblia completa indisponível; APK de teste seguirá sem ela.'
+          fi
+      - name: Verificar configuração
+        working-directory: CadernoBiblicoPro
+        run: python3 tools/check_candidate.py --require-toolchain
+      - name: Compilar APK de teste
+        working-directory: CadernoBiblicoPro
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Conferir APK e assinatura
+        run: |
+          mkdir -p dist
+          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v18.1.0.apk
+          cp CONTEUDO.txt dist/
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v18.1.0.apk
+          (cd dist && sha256sum Caderno-Biblico-Pro-v18.1.0.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Caderno-Biblico-Pro-APK
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
