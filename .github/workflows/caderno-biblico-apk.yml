@@ -21,6 +21,8 @@ jobs:
           test -f CadernoBiblicoPro/app/build.gradle
       - name: Aplicar revisão da interface 18.2.0
         run: python3 updates/interface_18_2.py CadernoBiblicoPro
+      - name: Aplicar interface 19.0.0
+        run: python3 updates/interface_19.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -69,10 +71,10 @@ jobs:
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
-          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v18.2.0.apk
+          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v19.0.0.apk
           cp CONTEUDO.txt dist/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v18.2.0.apk
-          (cd dist && sha256sum Caderno-Biblico-Pro-v18.2.0.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v19.0.0.apk
+          (cd dist && sha256sum Caderno-Biblico-Pro-v19.0.0.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: Caderno-Biblico-Pro-APK
