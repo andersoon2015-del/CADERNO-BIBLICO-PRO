@@ -53,7 +53,7 @@ final class PersonalBible {
     }
     // An unexplained line may be wrapped verse text, headings, footnotes or columns.
     // Reject the preceding candidate rather than silently truncate it.
-    if(section&&last>0){String key=b+":"+ch+":"+last;rows.remove(key);conflicts.add(key);}
+    if(last>0){String key=b+":"+ch+":"+last;rows.remove(key);conflicts.add(key);last=0;}
     section=false;skipped++;
    }
   }
@@ -68,7 +68,7 @@ final class PersonalBible {
  }
  static boolean official(MainActivity a){return TranslationCatalog.isCatalog(a.store.setting("alternate_name",""),a.store.setting("alternate_credit",""));}
  static void mainOnly(MainActivity a){
-  if(official(a)){a.store.settingPut("bible.reader.version","primary");}
+  if(official(a)){a.store.removeAlternate();a.store.settingPut("bible.reader.version","primary");}
  }
  static void show(MainActivity a,Runnable back){
   if(a.busy)return;
