@@ -51,7 +51,7 @@ jobs:
         run: python3 updates/sermon_workspace_19_0_13.py CadernoBiblicoPro
       - name: Tela inicial com carrossel de livros 19.0.14
         run: python3 updates/home_shelf_19_0_14.py CadernoBiblicoPro
-      - name: Catálogo de traduções opcionais 19.0.15
+      - name: Catálogo de traduções opcionais 19.0.15 (integração corrigida)
         run: python3 updates/translation_catalog_19_0_15.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
