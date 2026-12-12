@@ -89,5 +89,39 @@ edit(p,[
 # Do not duplicate the selected personal Bible in the list.
 p=pkg/'PersonalBible.java'
 edit(p,[('if(!official(a)&&!a.store.setting("alternate_name","").isEmpty())','if(!official(a)&&!a.store.setting("alternate_name","").isEmpty()&&!a.store.setting("alternate_credit","").contains("Identificador: personal."))')])
+# Preserve all personal imports when switching editions or importing a new USFX.
+p=pkg/'TranslationCatalog.java';s=p.read_text(encoding='utf-8')
+start=s.index(' static void preserveManual(');end=s.index(' static void activate(',start)
+s=s[:start]+''' static boolean activePersonalPack(MainActivity a,SQLiteDatabase d){
+  String key=a.store.setting("catalog.active.key","");
+  return key.startsWith("personal.")&&count(d,key)>0&&a.store.setting(key+".name","").equals(a.store.setting("alternate_name",""))&&a.store.setting(key+".credit","").equals(a.store.setting("alternate_credit",""));
+ }
+ static void preserveManual(MainActivity a,SQLiteDatabase d){
+  String name=a.store.setting("alternate_name",""),credit=a.store.setting("alternate_credit","");
+  if(name.isEmpty()||isCatalog(name,credit)||activePersonalPack(a,d))return;
+  if(android.database.DatabaseUtils.longForQuery(d,"SELECT COUNT(*) FROM alternate",null)==0)return;
+  String key="personal."+java.util.UUID.randomUUID();
+  d.execSQL("INSERT INTO cbp_translation_pack SELECT ?,book,chapter,verse,body FROM alternate",new Object[]{key});
+  a.store.settingPut(key+".name",name);a.store.settingPut(key+".credit",credit);a.store.settingPut("catalog.active.key",key);
+ }
+ static void preserveBeforeImport(MainActivity a){
+  SQLiteDatabase d=a.store.getWritableDatabase();ensure(d);d.beginTransaction();
+  try{preserveManual(a,d);d.setTransactionSuccessful();}finally{d.endTransaction();}
+ }
+'''+s[end:]
+p.write_text(s,encoding='utf-8')
+edit(p,[
+ ('if(!"manual".equals(key))preserveManual(a,d);','preserveManual(a,d);'),
+ ('a.store.settingPut("alternate_name",title);a.store.settingPut("alternate_credit",credit);a.store.settingPut("bible.reader.version","alternate");','a.store.settingPut("alternate_name",title);a.store.settingPut("alternate_credit",credit);a.store.settingPut("catalog.active.key",key);a.store.settingPut("bible.reader.version","alternate");')
+])
+p=pkg/'MainActivity.java'
+edit(p,[('store.replaceAlternate(in,meta[0],meta[1]);','TranslationCatalog.preserveBeforeImport(this);store.replaceAlternate(in,meta[0],meta[1]);store.settingPut("catalog.active.key","");')])
+p=pkg/'PersonalBible.java'
+edit(p,[
+ ('!a.store.setting("alternate_credit","").contains("Identificador: personal.")','!TranslationCatalog.activePersonalPack(a,db)'),
+ ('  LinearLayout p=ui.group("ARQUIVOS PESSOAIS");','  SQLiteDatabase db=a.store.getWritableDatabase();TranslationCatalog.ensure(db);\n  LinearLayout p=ui.group("ARQUIVOS PESSOAIS");'),
+ ('  SQLiteDatabase db=a.store.getWritableDatabase();TranslationCatalog.ensure(db);\n  try(Cursor c=db.rawQuery','  try(Cursor c=db.rawQuery'),
+ ('Conferir edição original. Identificador: "+key','Conferir edição original."')
+])
 # Keep accessible click sizes; keep prior data and formatting tests intact.
 print("19.0.16: ícones vetoriais, botões secundários, prévia de fonte e navegação refinada.")
