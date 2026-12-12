@@ -58,7 +58,7 @@ final class PersonalBible {
    }
   }
   void put(int b,int ch,int v,String text){
-   if(b<0||ch<1||ch>150||v<1||v>176||text.trim().isEmpty()||text.length()>4000){skipped++;return;}
+   if(b<0||!StudyFiveTools.validChapter(new References.Ref(b,ch,0,0))||v<1||v>176||text.trim().isEmpty()||text.length()>4000){skipped++;return;}
    String key=b+":"+ch+":"+v;
    if(conflicts.contains(key))return;
    Row old=rows.get(key);if(old!=null&&!old.body.equals(text)){rows.remove(key);conflicts.add(key);return;}
@@ -95,7 +95,7 @@ final class PersonalBible {
  }
  static void importPdf(MainActivity a,Uri uri){
   if(a.busy||a.locked)return;
-  String filename=a.name(uri),suggested=filename.replaceFirst("(?i)\\.pdf$","");
+  String filename=a.name(uri);if(filename==null)filename="Bíblia pessoal.pdf";String suggested=filename.replaceFirst("(?i)\\.pdf$","");
   EditText name=new EditText(a);name.setSingleLine();name.setText(suggested);name.setHint("Nome da tradução");
   new AlertDialog.Builder(a).setTitle("Importar Bíblia pessoal").setMessage("Selecione apenas um PDF cujo uso você está autorizado a fazer. O processamento será no aparelho. Confira os versículos antes de instalar.").setView(name).setNegativeButton("Cancelar",null).setPositiveButton("Analisar",(d,i)->{
    String title=name.getText().toString().trim();if(title.isEmpty()||title.length()>150){a.toast("Informe um nome de até 150 caracteres.");return;}
@@ -147,7 +147,7 @@ final class PersonalBible {
     SQLiteDatabase db=a.store.getWritableDatabase();TranslationCatalog.ensure(db);db.beginTransaction();
     try(SQLiteStatement st=db.compileStatement("INSERT INTO cbp_translation_pack VALUES(?,?,?,?,?)")){
      for(Row r:rows){st.clearBindings();st.bindString(1,key);st.bindLong(2,r.book);st.bindLong(3,r.ch);st.bindString(4,""+r.v);st.bindString(5,r.body);st.executeInsert();}
-     a.store.settingPut(key+".name",title);a.store.settingPut(key+".credit","Importação pessoal de PDF; texto extraído e possivelmente parcial. Conferir edição original.");db.setTransactionSuccessful();
+     a.store.settingPut(key+".name",title);a.store.settingPut(key+".credit","Importação pessoal de PDF; texto extraído e possivelmente parcial. Conferir edição original. Identificador: "+key);db.setTransactionSuccessful();
     }finally{db.endTransaction();}
     a.runOnUiThread(()->{a.busy=false;if(!a.isDestroyed()&&!a.locked){a.toast("Bíblia pessoal salva.");show(a,a::readChapter);}});
    }catch(Exception e){a.runOnUiThread(()->{a.busy=false;if(!a.isDestroyed())a.fail(e);});}
