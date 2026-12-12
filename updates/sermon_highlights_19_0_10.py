@@ -46,8 +46,8 @@ edit(pkg/'Organizer.java',[
         for(String raw:text.replace("\r\n","\n").replace('\r','\n').split("\n",-1)){
             String line=raw.trim().replaceAll("[\\t ]+"," ");
             if(line.isEmpty()){gap=true;continue;}
-            boolean heading=layoutHeading(line),list=LIST_LINE.matcher(line).matches(),ref=standaloneReference(line);
-            boolean priorHeading=layoutHeading(previous),priorRef=standaloneReference(previous);
+            boolean list=LIST_LINE.matcher(line).matches(),heading=layoutHeading(line)&&!list,ref=standaloneReference(line);
+            boolean priorHeading=layoutHeading(previous)&&!LIST_LINE.matcher(previous).matches(),priorRef=standaloneReference(previous);
             if(out.length()>0){
                 // Explicit blocks and original paragraph gaps always win. Join only
                 // probable soft line wraps; keep all words and the original order.
