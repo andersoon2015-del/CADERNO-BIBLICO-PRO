@@ -140,11 +140,11 @@ edit(p,[
  ('"Translation catalog accessible");','''"Translation catalog accessible");
    check(ui(()->a.root.findViewWithTag("personal-primary")!=null&&a.root.findViewWithTag("personal-pdf")!=null&&a.root.findViewWithTag("personal-usfx")!=null),"Only primary Bible and personal import shown");
    PersonalBible.Parser parser=new PersonalBible.Parser();
-   parser.page("Gênesis\\\\nCapítulo 1\\\\n1 Texto de teste A\\\\n2 Texto de teste B");
+   parser.page("Gênesis\\nCapítulo 1\\n1 Texto de teste A\\n2 Texto de teste B");
    check(parser.rows.size()==2,"Explicit book, chapter and verse numbers recognized");
    parser.page("Gênesis 1:1 Outro texto de teste");
    check(parser.rows.size()==1&&parser.conflicts.size()==1,"Conflicting reference rejected rather than merged");
-   PersonalBible.Parser wrapped=new PersonalBible.Parser();wrapped.page("Gênesis 1:3 Linha incompleta\\\\ncontinuação sem referência");
+   PersonalBible.Parser wrapped=new PersonalBible.Parser();wrapped.page("Gênesis 1:3 Linha incompleta\\ncontinuação sem referência");
    check(wrapped.rows.isEmpty(),"Ambiguous wrapped text rejected");''')
 ])
 print('19.0.16: Bíblia principal e importação pessoal; estudo, privacidade, editor e púlpito simplificados.')
