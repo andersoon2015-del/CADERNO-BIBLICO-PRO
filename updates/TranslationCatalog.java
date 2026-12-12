@@ -56,7 +56,7 @@ final class TranslationCatalog {
    boolean installed=count(d,p.id)>0,active=p.title.equals(name)&&p.credit.equals(credit);
    LinearLayout card=a.panel(a.surface());card.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(10));
    TextView title=a.text(p.title,17,a.NAVY);title.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(title);
-   card.addView(a.text(p.description+(active?" • Selecionada":installed?" • Baixada":""),13,a.NAVY));
+   card.addView(a.text(p.description+(active?("alternate".equals(a.store.setting("bible.reader.version","primary"))?" • Selecionada":" • Disponível para comparação"):installed?" • Baixada":""),13,a.NAVY));
    card.addView(a.button(installed?"Usar offline":"Baixar tradução",()->{if(installed)select(a,p,back);else confirmDownload(a,p,back);}));
    card.addView(a.button("Fonte e licença",()->new AlertDialog.Builder(a).setTitle(p.title).setMessage(p.credit).setPositiveButton("Fechar",null).setNeutralButton("Página oficial",(q,i)->{if(a.internetAllowed())a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(p.source())));}).show()));
    a.content.addView(card,a.cardParams());
@@ -107,7 +107,7 @@ final class TranslationCatalog {
  }
  static void select(MainActivity a,Pack p,Runnable back){
   String name=a.store.setting("alternate_name",""),credit=a.store.setting("alternate_credit","");
-  if(!name.isEmpty()&&!isCatalog(name,credit)&&!name.equals(a.store.setting("catalog.manual.name",""))&&count(a.store.getWritableDatabase(),"manual")>0){
+  if(!name.isEmpty()&&!isCatalog(name,credit)&&count(a.store.getWritableDatabase(),"manual")>0){
    new AlertDialog.Builder(a).setTitle("Tradução pessoal").setMessage("A cópia pessoal anterior será substituída pela tradução importada atualmente. Faça backup antes de continuar. Deseja prosseguir?").setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,i)->use(a,p.id,p.title,p.credit)).show();return;
   }
   use(a,p.id,p.title,p.credit);
@@ -116,7 +116,7 @@ final class TranslationCatalog {
   String name=a.store.setting("catalog.manual.name",""),credit=a.store.setting("catalog.manual.credit","");
   if(name.isEmpty()){a.toast("Importe novamente seu pacote pessoal.");return;}
   String current=a.store.setting("alternate_name",""),currentCredit=a.store.setting("alternate_credit","");
-  if(!current.isEmpty()&&!isCatalog(current,currentCredit)&&!current.equals(name)){
+  if(!current.isEmpty()&&!isCatalog(current,currentCredit) ){
    new AlertDialog.Builder(a).setMessage("A restauração substituirá a tradução pessoal em uso. Faça backup antes de continuar.").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,i)->use(a,"manual",name,credit)).show();return;
   }
   use(a,"manual",name,credit);
