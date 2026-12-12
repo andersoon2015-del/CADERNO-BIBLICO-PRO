@@ -33,6 +33,8 @@ jobs:
         run: python3 updates/reader_19_0_4.py CadernoBiblicoPro
       - name: Aplicar leitura por gestos e capas sem filtro 19.0.5
         run: python3 updates/pager_19_0_5.py CadernoBiblicoPro
+      - name: Aplicar organização e navegação compacta 19.0.6
+        run: python3 updates/organize_19_0_6.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -81,10 +83,10 @@ jobs:
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
-          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v19.0.5.apk
+          cp CadernoBiblicoPro/app/build/outputs/apk/debug/app-debug.apk dist/Caderno-Biblico-Pro-v19.0.6.apk
           cp CONTEUDO.txt dist/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v19.0.5.apk
-          (cd dist && sha256sum Caderno-Biblico-Pro-v19.0.5.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Caderno-Biblico-Pro-v19.0.6.apk
+          (cd dist && sha256sum Caderno-Biblico-Pro-v19.0.6.apk > SHA256SUMS.txt)
       - name: Compilar testes reais de Android
         working-directory: CadernoBiblicoPro
         run: gradle --no-daemon -Pandroid.useAndroidX=true :app:assembleDebugAndroidTest
@@ -112,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Diagnostico-Android-19.0.5
+          name: Diagnostico-Android-19.0.6
           path: |
             smoke-result.txt
             smoke-logcat.txt
