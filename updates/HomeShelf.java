@@ -37,7 +37,7 @@ final class HomeShelf {
    public void run(){if(!isAttachedToWindow())return;
     AccessibilityManager manager=(AccessibilityManager)a.getSystemService(Context.ACCESSIBILITY_SERVICE);
     boolean explore=manager!=null&&manager.isTouchExplorationEnabled();
-    if(auto&&!explore&&isShown()&&hasWindowFocus()&&"home".equals(a.screen)&&!a.locked&&SystemClock.uptimeMillis()-lastTouch>5500){
+    if(auto&&!explore&&isShown()&&getGlobalVisibleRect(new android.graphics.Rect())&&hasWindowFocus()&&"home".equals(a.screen)&&!a.locked&&getChildCount()>0&&SystemClock.uptimeMillis()-lastTouch>5500){
      int max=Math.max(0,getChildAt(0).getWidth()-getWidth());
      if(max>0)smoothScrollTo(getScrollX()>=max-8?0:Math.min(max,getScrollX()+step),0);
     }
@@ -78,7 +78,7 @@ final class HomeShelf {
   for(int i=0;i<count;i++){
    LibraryShelf.Entry e=books.get(i);String name=LibraryShelf.displayTitle(e.title);
    LinearLayout cell=new LinearLayout(a);cell.setOrientation(1);cell.setPadding(dp(6),dp(6),dp(6),dp(6));cell.setBackground(shape(surface,12));cell.setTag("home-book:"+e.id);
-   ImageView cover=new ImageView(a);cover.setImageResource(R.drawable.nav_bible);cover.setColorFilter(muted);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);cover.setContentDescription("Livro sem capa disponível");cell.addView(cover,new LinearLayout.LayoutParams(-1,dp(156)));BookCover.load(a,cover,e.path,e.kind);
+   ImageView cover=new ImageView(a);cover.setImageResource(R.drawable.home_book_placeholder);cover.setBackground(shape(a.privacy.getBoolean("dark",false)?0xff303638:0xffeeefeb,8));cover.setScaleType(ImageView.ScaleType.FIT_CENTER);cover.setContentDescription("Livro sem capa disponível");cell.addView(cover,new LinearLayout.LayoutParams(-1,dp(156)));BookCover.load(a,cover,e.path,e.kind);
    TextView t=text(name,14,ink,true);t.setMaxLines(2);t.setMinLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(2),dp(7),dp(2),0);cell.addView(t,new LinearLayout.LayoutParams(-1,-2));
    if(!e.author.trim().isEmpty()){TextView author=text(e.author,11,muted,false);author.setSingleLine(true);author.setEllipsize(TextUtils.TruncateAt.END);cell.addView(author);}
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(width),-2);lp.setMargins(0,0,dp(12),0);strip.addView(cell,lp);
