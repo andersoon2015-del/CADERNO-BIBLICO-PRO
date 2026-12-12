@@ -17,7 +17,7 @@ p.write_text(s,encoding='utf-8')
 edit(pkg/'MainActivity.java',[
  ('void privacySettings(){base("privacy","Preferências deste aparelho • não incluídas no backup");heading("Personalização e segurança");','void privacySettings(){MoreUi.settings(this);}\n void privacyDetail(){base("privacyDetail","");heading("Aparência e privacidade");'),
  ('addButton("Preferências da Bíblia",()->readingSettings(()->privacySettings()));addButton("Armazenamento local",()->storageInfo());addButton("Backup e restauração",()->backup());addButton("Sobre e apoie este projeto",()->about());}', 'label("Estas preferências pertencem a este aparelho.");}'),
- ('else if(screen.equals("home"))super.onBackPressed();else home();','else if(screen.equals("privacy"))nine.menu();else if(screen.equals("privacyDetail")||screen.equals("storage")||screen.equals("nineMaintenance")||screen.equals("homeDetailed")||screen.equals("tools"))privacySettings();else if(screen.equals("home"))super.onBackPressed();else home();')
+ ('else if(screen.equals("home"))super.onBackPressed();else home();','else if(screen.equals("privacy")||screen.equals("moreStudy")||screen.equals("morePlans")||screen.equals("moreMinistry"))nine.menu();else if(screen.equals("privacyDetail")||screen.equals("storage")||screen.equals("nineMaintenance")||screen.equals("homeDetailed")||screen.equals("tools"))privacySettings();else if(screen.equals("home"))super.onBackPressed();else home();')
 ])
 # Modern launcher icon: adaptive icon + fallback vector. No cross.
 res=root/'app/src/main/res'
