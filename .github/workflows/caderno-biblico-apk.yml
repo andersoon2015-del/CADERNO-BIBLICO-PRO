@@ -35,7 +35,7 @@ jobs:
         run: python3 updates/pager_19_0_5.py CadernoBiblicoPro
       - name: Aplicar organização e navegação compacta 19.0.6
         run: python3 updates/organize_19_0_6.py CadernoBiblicoPro
-      - name: Aplicar nova leitura bíblica 19.0.7
+      - name: Aplicar nova leitura bíblica 19.0.7 (correção de compilação)
         run: python3 updates/bible_19_0_7.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
