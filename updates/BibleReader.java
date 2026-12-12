@@ -22,6 +22,7 @@ final class BibleReader {
  final int paper,ink,muted,pill;
  final String table,version,credit;
  final ArrayList<Verse> verses=new ArrayList<>();
+ final Map<String,Integer> offsets=new HashMap<>();
  LinearLayout panel,controls,nav,top;
  TextView passage,play,sound;
  String selected;
@@ -50,7 +51,7 @@ final class BibleReader {
   nav=(LinearLayout)a.root.getChildAt(a.root.getChildCount()-1);
   nav.setBackground(bg(paper,0));for(int i=0;i<nav.getChildCount();i++){View item=nav.getChildAt(i);if(item instanceof LinearLayout){LinearLayout l=(LinearLayout)item;for(int j=0;j<l.getChildCount();j++){View v=l.getChildAt(j);if(v instanceof TextView)((TextView)v).setTextColor(ink);if(v instanceof FrameLayout){v.setBackground(bg(i==1?pill:Color.TRANSPARENT,24));FrameLayout f=(FrameLayout)v;for(int k=0;k<f.getChildCount();k++)if(f.getChildAt(k) instanceof ImageView)((ImageView)f.getChildAt(k)).setColorFilter(ink);}}}}
   top=row();top.setPadding(dp(2),0,dp(2),dp(4));TextView title=text(Bible.NAMES[book]+" "+chapter,15,ink);title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
-  sound=control("◖))","Ouvir capítulo",this::audio);top.addView(sound,new LinearLayout.LayoutParams(dp(42),dp(48)));
+  ImageView speaker=new ImageView(a);speaker.setImageResource(android.R.drawable.ic_lock_silent_mode_off);speaker.setColorFilter(ink);speaker.setPadding(dp(9),dp(9),dp(9),dp(9));click(speaker,"Ouvir ou parar capítulo",this::audio);top.addView(speaker,new LinearLayout.LayoutParams(dp(42),dp(48)));
   ImageView search=a.dashboardIcon("search",ink);search.setPadding(dp(10),dp(10),dp(10),dp(10));click(search,"Pesquisar Bíblia",this::search);top.addView(search,new LinearLayout.LayoutParams(dp(44),dp(48)));
   TextView more=control("⋯","Mais opções",()->{});more.setOnClickListener(v->more(more));top.addView(more,new LinearLayout.LayoutParams(dp(42),dp(48)));
   TextView translation=text(shortVersion(),13,ink);translation.setTypeface(null,Typeface.BOLD);translation.setBackground(bg(pill,22));translation.setPadding(dp(9),0,dp(9),0);click(translation,"Escolher tradução: "+version,this::versions);top.addView(translation,new LinearLayout.LayoutParams(-2,dp(38)));a.root.addView(top,0,new LinearLayout.LayoutParams(-1,-2));
@@ -71,9 +72,9 @@ final class BibleReader {
  }
  String shortVersion(){if(!alternate)return "BL";return version.length()>10?version.substring(0,10)+"…":version;}
  void render(){
-  SpannableStringBuilder out=new SpannableStringBuilder();int index=0;
+  SpannableStringBuilder out=new SpannableStringBuilder();offsets.clear();int index=0;
   for(Verse v:verses){
-   if(index>0)out.append(index%6==0?"\n\n":"  ");int start=out.length();
+   if(index>0)out.append(index%6==0?"\n\n":"  ");int start=out.length();offsets.put(v.id,start);
    if(index==0){out.append(""+chapter+"  ");out.setSpan(new RelativeSizeSpan(2.2f),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);out.setSpan(new ForegroundColorSpan(muted),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}
    else{out.append(v.id+" ");out.setSpan(new RelativeSizeSpan(.65f),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);out.setSpan(new SuperscriptSpan(),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);out.setSpan(new ForegroundColorSpan(muted),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}
    out.append(v.body);if(v.note)out.append(" ◫");if(v.marked)out.append(" ☆");int end=out.length();
@@ -82,7 +83,7 @@ final class BibleReader {
   }
   passage.setText(out);
  }
- void scrollFocus(String focus){int[] range=BibleReading.interval(focus);if(range==null)return;int offset=0;for(Verse v:verses){if(BibleReading.overlaps(v.id,range[0],range[1])){final int position=offset;passage.post(()->{if(passage.getLayout()!=null){int line=passage.getLayout().getLineForOffset(Math.min(position,passage.length()));((ScrollView)a.content.getParent()).scrollTo(0,passage.getTop()+passage.getLayout().getLineTop(line));}});break;}offset+=v.body.length()+v.id.length()+4+(v.note?2:0)+(v.marked?2:0);}}
+ void scrollFocus(String focus){int[] range=BibleReading.interval(focus);if(range==null)return;int offset=0;for(Verse v:verses){if(BibleReading.overlaps(v.id,range[0],range[1])){final int position=offsets.get(v.id);passage.post(()->{if(passage.getLayout()!=null){int line=passage.getLayout().getLineForOffset(Math.min(position,passage.length()));((ScrollView)a.content.getParent()).scrollTo(0,passage.getTop()+passage.getLayout().getLineTop(line));}});break;}offset+=v.body.length()+v.id.length()+4+(v.note?2:0)+(v.marked?2:0);}}
  String reference(Verse v){return Bible.NAMES[book]+" "+chapter+":"+v.id;}
  String quote(Verse v){return BibleReading.quote(reference(v),version,v.body,credit);}
  void select(Verse v){selected=v.id;expanded=false;render();showPanel(v);}
