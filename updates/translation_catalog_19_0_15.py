@@ -14,7 +14,7 @@ start=s.index(' void versions(){');end=s.index('\n',start)
 s=s[:start]+' void versions(){TranslationCatalog.show(a,()->a.readChapter());}'+s[end:]
 p.write_text(s,encoding='utf-8')
 edit(pkg/'MainActivity.java',[
- ('heading("Central de conteúdo");','heading("Central de conteúdo");addButton("Traduções da Bíblia",()->TranslationCatalog.show(this,this::downloads));'),
+ ('heading("Bíblias e conteúdos");','heading("Bíblias e conteúdos");addButton("Traduções da Bíblia",()->TranslationCatalog.show(this,this::downloads));'),
  ('else if(screen.equals("privacy")||screen.equals("moreStudy")','else if(screen.equals("translationCatalog"))readChapter();else if(screen.equals("privacy")||screen.equals("moreStudy")')
 ])
 edit(pkg/'MoreUi.java',[
