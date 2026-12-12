@@ -53,7 +53,7 @@ jobs:
         run: python3 updates/home_shelf_19_0_14.py CadernoBiblicoPro
       - name: Catálogo de traduções opcionais 19.0.15 (integração corrigida)
         run: python3 updates/translation_catalog_19_0_15.py CadernoBiblicoPro
-      - name: Simplificar estudos e importar Bíblias pessoais 19.0.16
+      - name: Simplificar estudos e importar Bíblias pessoais 19.0.16 (teste corrigido)
         run: python3 updates/personal_study_19_0_16.py CadernoBiblicoPro
       - name: Refinar interface e preservar traduções pessoais
         run: python3 updates/product_polish_19_0_16.py CadernoBiblicoPro
