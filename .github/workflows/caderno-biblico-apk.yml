@@ -93,7 +93,11 @@ jobs:
         run: python3 tools/check_candidate.py --require-toolchain
       - name: Compilar APK de teste
         working-directory: CadernoBiblicoPro
-        run: gradle --no-daemon -Pandroid.useAndroidX=true :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          df -h
+          gradle --no-daemon --no-build-cache --max-workers=2 --stacktrace -Pandroid.useAndroidX=true :app:clean :app:assembleDebug 2>&1 | tee ../build-android.log
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
@@ -132,4 +136,5 @@ jobs:
           path: |
             smoke-result.txt
             smoke-logcat.txt
+            build-android.log
           if-no-files-found: ignore
