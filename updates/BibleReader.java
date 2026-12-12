@@ -97,7 +97,7 @@ final class BibleReader {
   HorizontalScrollView sc=new HorizontalScrollView(a);sc.setHorizontalScrollBarEnabled(false);LinearLayout actions=row();sc.addView(actions);panel.addView(sc,new LinearLayout.LayoutParams(-1,dp(78)));
   tile(actions,v.marked?"Salvo":"Salvar","☆",()->{if(v.marked)a.store.getWritableDatabase().delete("marks","book=? AND chapter=? AND verse=?",new String[]{""+book,""+chapter,v.id});else a.store.getWritableDatabase().execSQL("INSERT OR IGNORE INTO marks VALUES(?,?,?)",new Object[]{book,chapter,v.id});a.readChapter(v.id);});
   tile(actions,"Anotação","▤",()->a.editVerseNote(book,chapter,v.id,()->a.readChapter(v.id)));
-  tile(actions,"Copiar","▢",()->{((ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(reference(v),quote(v)));a.toast("Versículo copiado");dismiss();});
+  tile(actions,"Copiar","▢",()->{((android.content.ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(reference(v),quote(v)));a.toast("Versículo copiado");dismiss();});
   tile(actions,"Compartilhar","↗",()->a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,quote(v)),"Compartilhar versículo")));
   tile(actions,"Imagem","▧",()->image(v));tile(actions,"Comparar","⇄",()->a.compareChapter(v.id));tile(actions,"Orar","♡",()->a.journal.open());
   if(expanded){LinearLayout extras=row();tile(extras,"Estudar","⌕",()->a.nine.verse(book,chapter,v.id,v.body));tile(extras,"Pregar","✎",()->a.editor(0,reference(v),quote(v),""));tile(extras,"Memorizar","▣",()->a.four.newCard(reference(v),quote(v)));panel.addView(extras,new LinearLayout.LayoutParams(-1,dp(78))); }
