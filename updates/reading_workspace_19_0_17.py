@@ -52,7 +52,7 @@ s=s.replace(anchor,'''if("planReading".equals(screen)){new ReadingWorkspace(this
 p.write_text(s,encoding='utf-8')
 p=pkg/'DailyHome.java'
 edit(p,[
- ('"SELECT id,title FROM notes WHERE "+Store.ACTIVE+" ORDER BY updated DESC,id DESC LIMIT 1"','"SELECT n.id,n.title FROM notes n LEFT JOIN sermon_meta m ON n.id=m.note_id WHERE COALESCE(m.trashed,0)=0 AND COALESCE(m.status,\\'Rascunho\\')=\\'Rascunho\\' ORDER BY n.updated DESC,n.id DESC LIMIT 1"'),
+ ('"SELECT id,title FROM notes WHERE "+Store.ACTIVE+" ORDER BY updated DESC,id DESC LIMIT 1"','"SELECT n.id,n.title FROM notes n LEFT JOIN sermon_meta m ON n.id=m.note_id WHERE COALESCE(m.trashed,0)=0 AND COALESCE(m.status,\'Rascunho\')=\'Rascunho\' ORDER BY n.updated DESC,n.id DESC LIMIT 1"'),
  ('name==null||name.trim().isEmpty()?"Retomar última pregação":name,()->SermonWorkspace.preview(a,id)','name==null||name.trim().isEmpty()?"Continuar rascunho":name+" · Rascunho",()->a.openSermon(id)')
 ])
 # No new mental-map workflow in the editor. Previously saved entries remain untouched.
