@@ -119,3 +119,20 @@ edit(root/'app/build.gradle',[("versionCode 63; versionName '19.0.18'","versionC
 edit(root/'tests/seventeen_candidate.py',[("c.version(build)=='19.0.18'","c.version(build)=='19.0.19'")])
 edit(pkg/'LibrarySafety.java',[('Caderno Bíblico Pro 19.0.18','Caderno Bíblico Pro 19.0.19')])
 print('19.0.19: registros, navegação, créditos, importação PDF e ícone.')
+
+# Regression tests exercise the back routes and check the compact search.
+p=root/'app/src/androidTest/java/br/com/cadernobiblico/pro/LibrarySmoke.java'
+edit(p,[('"About opens with project credits");','''"About opens with project credits");
+   ui(()->{new MoreUi(a).ministry();a.plus.records("agenda");return null;});waitForIdleSync();
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("moreMinistry")),"Agenda returns to ministry");
+   ui(()->{a.seven.panel();a.six.records(StudySixTools.TYPES[2]);return null;});waitForIdleSync();
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("sevenPanel")),"EBD returns to ministry panel");
+   ui(()->{new MoreUi(a).study();a.five.panorama();return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("panorama-query")!=null),"Panorama has a search");
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("moreStudy")),"Panorama returns to study");
+   ui(()->{a.privacySettings();PersonalBible.show(a,a::privacySettings);return null;});waitForIdleSync();
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("privacy")),"Personal Bible returns to origin");''')])
