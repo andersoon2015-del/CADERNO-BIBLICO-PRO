@@ -63,9 +63,15 @@ edit(pkg/'HomeShelf.java',[
  ('  ui.tile(third,"home-search","contextSearch","Pesquisar","",false,a::contextualSearch);\n','')
 ])
 edit(pkg/'MoreUi.java',[('  item(g,"plan-devotional","journal","Devocional","Reflexão para o dia",a.ten::daily);\n','')])
-edit(pkg/'MainActivity.java',[('addButton("Devocional de hoje",()->ten.daily());','')])
-edit(pkg/'StudyTen.java',[('a.addButton("Devocional de hoje",this::daily);','')])
-edit(pkg/'StudyPlus.java',[('a.addButton("Devocionais guiados",this::devotional);','')])
+# Some legacy shortcuts were already removed by earlier revisions.
+for filename,shortcut in [
+ ('MainActivity.java','addButton("Devocional de hoje",()->ten.daily());'),
+ ('StudyTen.java','a.addButton("Devocional de hoje",this::daily);'),
+ ('StudyPlus.java','a.addButton("Devocionais guiados",this::devotional);')
+]:
+    target=pkg/filename
+    code=target.read_text(encoding='utf-8')
+    target.write_text(code.replace(shortcut,''),encoding='utf-8')
 # The legacy StudyNine menu is already replaced by MoreUi; no old label remains there.
 edit(pkg/'LibrarySafety.java',[('Caderno Bíblico Pro 19.0.16','Caderno Bíblico Pro 19.0.17')])
 edit(root/'app/build.gradle',[("versionCode 61; versionName '19.0.16'","versionCode 62; versionName '19.0.17'")])
