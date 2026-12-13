@@ -65,7 +65,7 @@ jobs:
         run: python3 updates/settings_polish_19_0_17.py CadernoBiblicoPro
       - name: Integrar estudo contextual e diário
         run: python3 updates/contextual_study_19_0_17.py CadernoBiblicoPro
-      - name: Renovar plano de leitura, anotações e navegação (sintaxe corrigida)
+      - name: Renovar plano de leitura, anotações e navegação (testes SQLite atualizados)
         run: python3 updates/reading_workspace_19_0_17.py CadernoBiblicoPro
       - uses: actions/setup-java@v4
         with:
