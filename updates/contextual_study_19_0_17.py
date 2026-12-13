@@ -28,7 +28,7 @@ block(pkg/'MoreUi.java',' void study(){',' void ministry(){',''' void study(){
   start("morePlans","Plano de leitura","");
   LinearLayout g=group("LEITURA");
   item(g,"plan-reading","plan","Plano de leitura","Acompanhe seu progresso",a::readingPlan);
-  item(g,"plan-profile","tools","Acessibilidade","",a.ten::menu);
+  item(g,"plan-profile","tools","Acessibilidade","",a.ten::access);
  }
 ''')
 edit(pkg/'MoreUi.java',[('"Plano de estudo e leitura","Organize sua rotina de estudos"','"Plano de leitura","Acompanhe sua leitura"')])
@@ -46,7 +46,7 @@ p.write_text(s,encoding='utf-8')
 edit(p,[('void homeDetailed(){home();}','void homeDetailed(){home();}\n StudyFlow studyFlow;'),
  ('if(locked){finish();return;}','''if(locked){finish();return;}
  if(("studyPassagePick".equals(screen)||"studyPassageResult".equals(screen))&&studyFlow!=null){studyFlow.back();return;}
- if(java.util.Arrays.asList("studyLibrary","wordStudies","atlas","fivePanorama","fiveBook","topics").contains(screen)){if("fiveBook".equals(screen))five.panorama();else if("fivePanorama".equals(screen))new MoreUi(this).study();else toolsMenu();return;}
+ if(java.util.Arrays.asList("studyLibrary","words","atlas","fiveBooks","fiveBook","topics").contains(screen)){if("fiveBook".equals(screen))five.panorama();else if("fiveBooks".equals(screen))new MoreUi(this).study();else toolsMenu();return;}
  if("tools".equals(screen)){new MoreUi(this).study();return;}
  if("journal".equals(screen)){nine.menu();return;}
  ''')])
@@ -70,4 +70,36 @@ s=s[:i]+''' private void edit(long id,String kind,String title,String body,Strin
 '''
 p.write_text(s,encoding='utf-8')
 edit(pkg/'SermonView.java',[('TextView caption=a.text(state+(f.isEmpty()?"":" · "+f),13,a.NAVY);','TextView caption=a.text((state.equals("Finalizada")?"Pronta para pregar":state)+(f.isEmpty()?"":" · "+f),13,a.NAVY);')])
+# Unify legacy study shortcuts that are still invoked from existing readers.
+p=pkg/'StudyFive.java';s=p.read_text(encoding='utf-8')
+i=s.index(' void askPassage(){');j=s.index('\n',i)
+s=s[:i]+' void askPassage(){StudyFlow.begin(a);}'+s[j:]
+p.write_text(s,encoding='utf-8')
+p=pkg/'StudyNine.java';s=p.read_text(encoding='utf-8')
+i=s.index(' void assistant(){');j=s.index('\n',i)
+s=s[:i]+' void assistant(){StudyFlow.dialog(a,"",null);}'+s[j:]
+p.write_text(s,encoding='utf-8')
+# Keep the editor tool labels brief and hide redundant review/chat entry points.
+p=pkg/'SermonWorkspace.java'
+edit(p,[('"Assistentes e revisão"','"Revisar texto"')])
+# Tests are staged, not run. Exercise actual storage/navigation without external services.
+p=root/'app/src/androidTest/java/br/com/cadernobiblico/pro/LibrarySmoke.java'
+edit(p,[
+ ('"Editor toolbar uses spaced independent actions");','''"Editor toolbar uses spaced independent actions");
+   check(ui(()->a.root.findViewWithTag("editor-reference-assist")!=null),"Inline reference assistance");
+   check(StudyFlow.queryFrom("Estudar João 3:16",18).contains("3:16"),"Reference recognition while writing");
+   check(StudyFlow.chapterCount(0)==50&&StudyFlow.chapterCount(18)==150,"Canonical chapter selection");'''),
+ ('"Initial setup hidden after choice");','''"Initial setup hidden after choice");
+   ui(()->{a.book=0;a.chapter=1;new MoreUi(a).study();StudyFlow.begin(a);return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("studyPassagePick")&&a.root.findViewWithTag("study-pick-book")!=null&&a.root.findViewWithTag("study-pick-chapter")!=null),"Passage selection");
+   ui(()->{a.root.findViewWithTag("study-open").performClick();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("studyPassageResult")&&a.root.findViewWithTag("study-result-text")!=null),"Actual Scripture in study");
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("studyPassagePick")),"Study back returns to selection");
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("moreStudy")),"Selection back returns to tools");
+   ui(()->{a.journal.prayerFromVerse("João 3:16");return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("journal-title")!=null&&a.root.findViewWithTag("journal-body")!=null&&a.root.findViewWithTag("journal-save")!=null),"Simplified diary editor");''')
+])
+
 print('19.0.17: estudo contextual, diário e navegação.')
