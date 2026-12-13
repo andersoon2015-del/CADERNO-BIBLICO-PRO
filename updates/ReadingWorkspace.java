@@ -55,7 +55,7 @@ final class ReadingWorkspace {
  void read(int day){
   List<References.Ref> refs=References.find(ReadingPlan.READINGS[day]);if(refs.size()!=1){a.toast("Referência indisponível.");return;}References.Ref r=refs.get(0);
   if(!StudyFlow.exists(a,r)){a.toast("Instale a Bíblia Livre para ler esta passagem.");return;}
-  String old=a.store.setting("bible.reader.version","primary");a.base("planReading","");a.heading(ReadingPlan.READINGS[day]);caption(a.content,"Dia "+(day+1)+" · Bíblia Livre");
+  a.base("planReading","");a.heading(ReadingPlan.READINGS[day]);caption(a.content,"Dia "+(day+1)+" · Bíblia Livre");
   LinearLayout passage=card(a.content);TextView body=text(a.five.passage(r),21,ink,false);body.setTypeface(Typeface.SERIF);body.setLineSpacing(dp(5),1.15f);body.setTextIsSelectable(true);passage.addView(body);caption(a.content,Bible.CREDIT);
   LinearLayout actions=new LinearLayout(a);Button back=a.modern.compactTab("Voltar ao plano",()->plan()),done=a.modern.compactTab(ReadingPlan.done(a.store.plan(),day)?"Concluída":"Marcar como lida",()->{a.store.settingPut("reading_plan",""+ReadingPlan.set(a.store.plan(),day,true));plan();});done.setTag("plan-mark-read");SermonWorkspace.pair(a,actions,back,done,0,R.drawable.product_check,true,false);SermonWorkspace.footer(a,actions);a.root.addView(actions,new LinearLayout.LayoutParams(-1,-2));
  }
@@ -76,7 +76,7 @@ final class ReadingWorkspace {
   if(notes.isEmpty()){notebook();return;}index=Math.max(0,Math.min(notes.size()-1,index));Note n=notes.get(index);
   a.base("notebookDetail","");a.heading(n.ref());caption(a.content,"Anotação "+(index+1)+" de "+notes.size());
   LinearLayout page=card(a.content);TextView body=text(n.body,19,ink,false);body.setTypeface(Typeface.SERIF);body.setLineSpacing(dp(5),1.15f);body.setTextIsSelectable(true);page.addView(body);
-  LinearLayout buttons=new LinearLayout(a);Button edit=a.modern.compactTab("Editar",()->editor(a,n.b,n.ch,n.verse,()->notebook())),read=a.modern.compactTab("Abrir versículo",()->{a.notebookReader=true;a.book=n.b;a.chapter=n.ch;a.readChapter(n.verse);});SermonWorkspace.pair(a,buttons,edit,read,R.drawable.product_pen,R.drawable.sermon_book,true,false);a.content.addView(buttons);
+  LinearLayout buttons=new LinearLayout(a);Button edit=a.modern.compactTab("Editar",()->editor(a,n.b,n.ch,n.verse,()->notebook())),read=a.modern.compactTab("Abrir versículo",()->{a.notebookReader=true;a.store.settingPut("bible.reader.version","primary");a.book=n.b;a.chapter=n.ch;a.readChapter(n.verse);});SermonWorkspace.pair(a,buttons,edit,read,R.drawable.product_pen,R.drawable.sermon_book,true,false);a.content.addView(buttons);
   LinearLayout footer=new LinearLayout(a);Button prev=a.modern.compactTab("Anterior",()->{index--;detail();}),next=a.modern.compactTab("Próxima",()->{index++;detail();});SermonWorkspace.pair(a,footer,prev,next,R.drawable.reader_left,R.drawable.reader_right,false,false);prev.setEnabled(index>0);next.setEnabled(index+1<notes.size());prev.setAlpha(index>0?1f:.45f);next.setAlpha(index+1<notes.size()?1f:.45f);a.root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
  }
  static void editor(MainActivity a,int b,int ch,String verse,Runnable after){
