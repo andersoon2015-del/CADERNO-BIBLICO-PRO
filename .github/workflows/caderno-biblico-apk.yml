@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Conferir e extrair o projeto
@@ -122,13 +122,26 @@ jobs:
       - name: Verificar configuração
         working-directory: CadernoBiblicoPro
         run: python3 tools/check_candidate.py --require-toolchain
-      - name: Compilar APK de teste
+      - name: Compilar APK de teste (DEX com memória ajustada e diagnóstico)
+        timeout-minutes: 25
         working-directory: CadernoBiblicoPro
         shell: bash
         run: |
           set -o pipefail
           df -h
-          gradle --no-daemon --no-build-cache --max-workers=2 --stacktrace -Pandroid.useAndroidX=true :app:clean :app:assembleDebug 2>&1 | tee ../build-android.log
+          free -h
+          # Fresh checkout: avoid an unnecessary clean; allow Gradle to reuse valid cached transforms.
+          # Bound this step independently so a stalled D8 does not consume the whole test job.
+          (
+            sleep 300
+            jcmd -l > ../dex-processes.txt || true
+            for pid in $(jcmd -l | awk '/GradleDaemon|GradleWorkerMain/ {print $1}'); do
+              timeout 15s jcmd "$pid" Thread.print > "../dex-thread-${pid}.txt" 2>&1 || true
+            done
+          ) &
+          watchdog=$!
+          trap 'kill "$watchdog" 2>/dev/null || true' EXIT
+          timeout --signal=TERM --kill-after=30s 22m gradle --no-daemon --build-cache --max-workers=4 --console=plain --info --stacktrace '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' -Pandroid.useAndroidX=true :app:assembleDebug 2>&1 | tee ../build-android.log
       - name: Conferir APK e assinatura
         run: |
           mkdir -p dist
@@ -168,4 +181,6 @@ jobs:
             smoke-result.txt
             smoke-logcat.txt
             build-android.log
+            dex-processes.txt
+            dex-thread-*.txt
           if-no-files-found: ignore
