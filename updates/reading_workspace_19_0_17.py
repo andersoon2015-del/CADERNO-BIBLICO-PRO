@@ -77,3 +77,44 @@ edit(p,[('"Selection back returns to tools");','''"Selection back returns to too
    ui(()->{a.store.settingPut("reading_plan",""+previousPlan);a.onBackPressed();return null;});waitForIdleSync();
    check(ui(()->a.screen.equals("morePlans")),"Plan returns to originating menu");''')])
 print('19.0.17: plano de leitura, anotações paginadas, rascunhos no início e retornos locais.')
+
+# Exercise the actual current home queries rather than the retired dashboard.
+(root/'tests/dashboard_sqlite.py').write_text(r'''import sqlite3,re
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+pkg=root/'app/src/main/java/br/com/cadernobiblico/pro'
+home=(pkg/'DailyHome.java').read_text()
+shelf=(pkg/'HomeShelf.java').read_text()
+store=(pkg/'Store.java').read_text()
+db=sqlite3.connect(':memory:')
+for sql in re.findall(r'd\.execSQL\("(CREATE TABLE [^"]+)"\)',store):db.execute(sql)
+def query(src,prefix):
+    return next(q for q in re.findall(r'rawQuery\("([^"\n]+)"',src) if q.startswith(prefix))
+bible=query(home,'SELECT h.book,h.chapter FROM history h')
+books=query(shelf,'SELECT id,title,path,kind FROM books')
+draft=query(home,'SELECT n.id,n.title FROM notes n LEFT JOIN sermon_meta')
+assert db.execute(bible).fetchall()==[]
+assert db.execute(books).fetchall()==[]
+assert db.execute(draft).fetchall()==[]
+db.executemany('INSERT INTO history VALUES(?,?,?)',[(1,1,1),(2,2,3),(3,3,9)])
+db.executemany('INSERT INTO verses VALUES(?,?,?,?,?)',[(1,1,'1','a','a'),(2,2,'1','b','b')])
+assert db.execute(bible).fetchall()==[(2,2)]
+db.execute('DELETE FROM verses WHERE book=2')
+assert db.execute(bible).fetchall()==[(1,1)]
+db.executemany('INSERT INTO books VALUES(?,?,?,?,?)',[(i,str(i),'p','txt','') for i in range(1,6)])
+assert [r[0] for r in db.execute(books)]==[5,4,3,2,1]
+db.execute('DELETE FROM books WHERE id=3')
+assert [r[0] for r in db.execute(books)]==[5,4,2,1]
+db.executemany('INSERT INTO notes VALUES(?,?,?,?,?)',[(i,str(i),'','',i) for i in range(1,6)])
+db.execute('INSERT INTO sermon_meta(note_id,trashed) VALUES(5,1)')
+db.execute("INSERT INTO sermon_meta(note_id,status) VALUES(4,'Finalizada')")
+assert db.execute(draft).fetchall()==[(3,'3')]
+db.execute("INSERT INTO sermon_meta(note_id,status) VALUES(3,'Finalizada')")
+assert db.execute(draft).fetchall()==[(2,'2')]
+db.execute("UPDATE sermon_meta SET status='Rascunho' WHERE note_id=4")
+assert db.execute(draft).fetchall()==[(4,'4')]
+db.execute("UPDATE sermon_meta SET status='Finalizada' WHERE note_id=4")
+db.execute("INSERT INTO sermon_meta(note_id,status) VALUES(1,'Finalizada'),(2,'Finalizada')")
+assert db.execute(draft).fetchall()==[]
+print('Inicio SQLite: leitura recente, livros e filtro de rascunhos aprovados.')
+''',encoding='utf-8')
