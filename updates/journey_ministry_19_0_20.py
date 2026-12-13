@@ -154,3 +154,29 @@ edit(p,[('"Personal Bible returns to origin");','''"Personal Bible returns to or
    check(structured.rows.size()==2,"Structured chapter heading parser");
    check(ui(()->ProjectSupport.available(a.getResources().getBoolean(R.bool.project_support_enabled),a.getString(R.string.project_support_pix_key),a.getString(R.string.project_support_recipient))),"Contribution resources are configured");
    ui(()->{a.home();return null;});waitForIdleSync();''')])
+
+# Keep security allowlist strict: only the explicitly authorized boot receiver permission is new.
+edit(root/'tools/check_candidate.py',[
+ ("'android.permission.RECORD_AUDIO'}","'android.permission.RECORD_AUDIO','android.permission.RECEIVE_BOOT_COMPLETED'}")
+])
+edit(root/'tests/seventeen_candidate.py',[
+ ("len(c.inspect_manifest(manifest))==4","len(c.inspect_manifest(manifest))==5")
+])
+# The production Pix switch is intentionally enabled; verify recipient, key and the real EMV checksum.
+edit(root/'tests/project_support_static.py',[
+ ("assert values['project_support_enabled']=='false' and not values['project_support_pix_key'] and not values['project_support_recipient']",
+ """assert values['project_support_enabled']=='true'
+assert values['project_support_pix_key']=='cbf6b39c-135e-43f9-9a2c-f151cc7a50cc'
+assert values['project_support_recipient']=='Cicero Anderson'
+import binascii,re
+payload=re.search(r'000201[0-9A-Z *a-z.-]+6304[0-9A-F]{4}',s)
+assert payload, 'Pix copia e cola ausente'
+code=payload.group()
+assert '%04X'%binascii.crc_hqx(code[:-4].encode('ascii'),0xffff)==code[-4:], 'CRC Pix inválido'
+assert (base/'res/drawable-nodpi/project_pix_qr.png').read_bytes().startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+app=ET.parse(base/'AndroidManifest.xml').getroot().find('application')
+ns='{http://schemas.android.com/apk/res/android}'
+provider=next(e for e in app.findall('provider') if e.get(ns+'name')=='.EbdProvider')
+assert provider.get(ns+'exported')=='false' and provider.get(ns+'grantUriPermissions')=='true'
+""")
+])
