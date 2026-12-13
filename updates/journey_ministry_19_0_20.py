@@ -150,8 +150,12 @@ edit(p,[('"Personal Bible returns to origin");','''"Personal Bible returns to or
    ui(()->{a.onBackPressed();a.root.findViewWithTag("journey-notifications").performClick();return null;});waitForIdleSync();
    check(ui(()->a.screen.equals("journeyNotifications")),"Notification center opens");
    PersonalBible.Parser structured=new PersonalBible.Parser();
-   structured.structuredPage("Gênesis 1\\\\n1 Primeiro versículo\\\\n2 Segundo versículo");
+   structured.structuredPage("Gênesis 1\\n1 Primeiro versículo\\n2 Segundo versículo");
    check(structured.rows.size()==2,"Structured chapter heading parser");
+   check(structured.rows.get("0:1:1").body.equals("Primeiro versículo")&&structured.rows.get("0:1:2").body.equals("Segundo versículo"),"Structured parser preserves verse text and references");
+   PersonalBible.Parser ambiguous=new PersonalBible.Parser();
+   ambiguous.structuredPage("Gênesis 1\\n1 Linha incompleta\\ncontinuação sem referência");
+   check(ambiguous.rows.isEmpty(),"Structured parser rejects ambiguous wrapped text");
    check(ui(()->ProjectSupport.available(a.getResources().getBoolean(R.bool.project_support_enabled),a.getString(R.string.project_support_pix_key),a.getString(R.string.project_support_recipient))),"Contribution resources are configured");
    ui(()->{a.home();return null;});waitForIdleSync();''')])
 
