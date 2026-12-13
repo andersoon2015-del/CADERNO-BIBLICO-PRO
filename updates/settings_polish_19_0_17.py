@@ -37,8 +37,8 @@ s=s.replace('DailyHome.render(this);','SettingsUi.welcome(this);DailyHome.render
 # Preserve the settings destination, without bypassing authentication.
 assert s.count('super.onSaveInstanceState(b);')==1
 s=s.replace('super.onSaveInstanceState(b);','super.onSaveInstanceState(b);if("privacyDetail".equals(screen))b.putBoolean("returnAppearance",true);')
-assert s.count('if(privacy.getBoolean("lock",false))lockScreen();else home();')==1
-s=s.replace('if(privacy.getBoolean("lock",false))lockScreen();else home();','if(privacy.getBoolean("lock",false))lockScreen();else if(b!=null&&b.getBoolean("returnAppearance",false))privacyDetail();else home();')
+assert s.count('if(privacy.getBoolean("lock",false))lockScreen();else{home();LibrarySafety.afterStart(this);}')==1
+s=s.replace('if(privacy.getBoolean("lock",false))lockScreen();else{home();LibrarySafety.afterStart(this);}','if(privacy.getBoolean("lock",false))lockScreen();else{if(b!=null&&b.getBoolean("returnAppearance",false))privacyDetail();else home();LibrarySafety.afterStart(this);}')
 p.write_text(s,encoding='utf-8')
 edit(pkg/'MoreUi.java',[
  ('  item(advanced,"settings-dashboard","home","Painel completo","",a::homeDetailed);\n',''),
