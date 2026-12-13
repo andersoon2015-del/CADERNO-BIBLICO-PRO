@@ -40,7 +40,7 @@ final class DetailUi {
   String[] options=new String[StudyLibrary.CATEGORIES.length+1];options[0]="Todas as categorias";System.arraycopy(StudyLibrary.CATEGORIES,0,options,1,StudyLibrary.CATEGORIES.length);
   Spinner filter=new Spinner(a);ArrayAdapter<String> ad=new ArrayAdapter<>(a,android.R.layout.simple_spinner_item,options);ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);filter.setAdapter(ad);filter.setMinimumHeight(ui.dp(48));filter.setTag("study-library-category");a.content.addView(filter);
   LinearLayout result=ui.column();result.setTag("study-library-results");a.content.addView(result);
-  Runnable render=()->{result.removeAllViews();int selected=filter.getSelectedItemPosition();List<StudyLibrary.Entry> items=StudyLibrary.search(q.getText().toString(),selected<=0?null:options[selected]);ui.caption(result,items.size()+" "+(items.size()==1?"estudo":"estudos"));String previous="";LinearLayout group=null;for(StudyLibrary.Entry e:items){if(group==null||!previous.equals(e.category)){group=ui.group(result,e.category);previous=e.category;}ui.row(group,"studyLibrary",e.title,e.refs,()->a.showStudy(e,false));}if(items.isEmpty())ui.caption(result,"Nenhum estudo encontrado.");};
+  Runnable render=()->{result.removeAllViews();int selected=filter.getSelectedItemPosition();List<StudyLibrary.Entry> items=StudyLibrary.search(q.getText().toString(),selected<=0?null:options[selected]);ui.caption(result,items.size()+" "+(items.size()==1?"estudo":"estudos"));LinkedHashMap<String,List<StudyLibrary.Entry>> categories=new LinkedHashMap<>();for(StudyLibrary.Entry e:items)categories.computeIfAbsent(e.category,k->new ArrayList<>()).add(e);for(Map.Entry<String,List<StudyLibrary.Entry>> entry:categories.entrySet()){LinearLayout group=ui.group(result,entry.getKey());for(StudyLibrary.Entry e:entry.getValue())ui.row(group,"studyLibrary",e.title,e.refs,()->a.showStudy(e,false));}if(items.isEmpty())ui.caption(result,"Nenhum estudo encontrado.");};
   a.modern.watch(q,render);filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){render.run();}public void onNothingSelected(AdapterView<?> p){}});render.run();
   ui.caption(a.content,"Notas introdutórias baseadas na narrativa bíblica, não em pesquisa arqueológica independente. Confira as referências no contexto.");ui.focus();
  }
@@ -58,7 +58,7 @@ final class DetailUi {
  static void ministry(StudySeven seven,MainActivity a){
   DetailUi ui=new DetailUi(a);a.base("sevenPanel","");a.heading("Ministério");LinearLayout summary=ui.group(a.content,"Resumo");
   ui.row(summary,"notes","Pregações",String.valueOf(seven.count("SELECT count(*) FROM notes WHERE "+Store.ACTIVE))+" ativas",a::notes);
-  ui.row(summary,"recording","Ministrações",String.valueOf(seven.count("SELECT count(*) FROM sermon_events"))+" registradas",a::notes);
+  ui.row(summary,"recording","Ministrações",String.valueOf(seven.count("SELECT count(*) FROM sermon_events"))+" registradas",null);
   LinearLayout actions=ui.group(a.content,"Organizar");ui.row(actions,"plan","Agenda",String.valueOf(seven.count("SELECT count(*) FROM settings WHERE key LIKE 'plus.agenda.%'"))+" compromissos",()->a.plus.records("agenda"));
   ui.row(actions,"studyLibrary","Aulas EBD","Materiais e registros",()->a.six.records(StudySixTools.TYPES[2]));
  }
