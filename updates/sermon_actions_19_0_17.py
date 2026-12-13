@@ -66,7 +66,7 @@ edit(pkg/'MoreUi.java',[('  item(g,"plan-devotional","journal","Devocional","Ref
 edit(pkg/'MainActivity.java',[('addButton("Devocional de hoje",()->ten.daily());','')])
 edit(pkg/'StudyTen.java',[('a.addButton("Devocional de hoje",this::daily);','')])
 edit(pkg/'StudyPlus.java',[('a.addButton("Devocionais guiados",this::devotional);','')])
-edit(pkg/'StudyNine.java',[('Perfil, devocional e acessibilidade','Perfil e acessibilidade')])
+# The legacy StudyNine menu is already replaced by MoreUi; no old label remains there.
 edit(pkg/'LibrarySafety.java',[('Caderno Bíblico Pro 19.0.16','Caderno Bíblico Pro 19.0.17')])
 edit(root/'app/build.gradle',[("versionCode 61; versionName '19.0.16'","versionCode 62; versionName '19.0.17'")])
 edit(root/'tests/seventeen_candidate.py',[("c.version(build)=='19.0.16'","c.version(build)=='19.0.17'")])
