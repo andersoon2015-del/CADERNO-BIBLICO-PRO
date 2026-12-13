@@ -81,3 +81,24 @@ edit(pkg/'LibrarySafety.java',[('Caderno Bíblico Pro 19.0.17','Caderno Bíblico
 edit(root/'app/build.gradle',[("versionCode 62; versionName '19.0.17'","versionCode 63; versionName '19.0.18'")])
 edit(root/'tests/seventeen_candidate.py',[("c.version(build)=='19.0.17'","c.version(build)=='19.0.18'")])
 print('19.0.18: sobre, gravações, ministério, manutenção, biblioteca de estudos, palavras e atlas refinados.')
+
+# Keep previous regression tests, adding smoke coverage for the redesigned entry screens.
+p=root/'app/src/androidTest/java/br/com/cadernobiblico/pro/LibrarySmoke.java'
+edit(p,[('"Plan returns to originating menu");','''"Plan returns to originating menu");
+   ui(()->{a.studyLibrary();return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("study-library-query")!=null&&a.root.findViewWithTag("study-library-results")!=null),"Compact study library");
+   ui(()->{a.wordStudies();return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("word-query")!=null&&a.root.findViewWithTag("word-results")!=null),"Compact word lookup");
+   ui(()->{a.atlas();return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("atlas-schematic")!=null),"Atlas retains labelled schematic");
+   ui(()->{new MoreUi(a).ministry();a.audio.open(0);return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("audio-start").isEnabled()&&a.root.findViewWithTag("audio-stop").getVisibility()==android.view.View.GONE),"Recorder presents only the applicable action");
+   ui(()->{a.onBackPressed();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("moreMinistry")),"Recorder returns to ministry");
+   ui(()->{a.seven.panel();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("sevenPanel")),"Ministry summary opens");
+   ui(()->{a.nine.maintenance();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("nineMaintenance")),"Maintenance opens");
+   ui(()->{a.about();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("about")),"About opens with project credits");
+   ui(()->{new MoreUi(a).plans();return null;});waitForIdleSync();''')])
