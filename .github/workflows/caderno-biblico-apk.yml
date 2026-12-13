@@ -75,7 +75,7 @@ jobs:
         run: |
           python3 -m py_compile updates/navigation_import_icon_19_0_19.py
           python3 updates/navigation_import_icon_19_0_19.py CadernoBiblicoPro
-      - name: Integrar Jornada Bíblica, agenda, aulas EBD, importação e Pix 19.0.20
+      - name: Integrar Jornada Bíblica, agenda, aulas EBD, importação e Pix 19.0.20 (validações corrigidas)
         run: |
           python3 -m py_compile updates/journey_ministry_19_0_20.py updates/portable_backup_19_0_20.py
           python3 updates/journey_ministry_19_0_20.py CadernoBiblicoPro
