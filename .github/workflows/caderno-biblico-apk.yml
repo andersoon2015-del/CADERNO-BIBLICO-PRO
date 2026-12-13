@@ -59,7 +59,7 @@ jobs:
         run: python3 updates/product_polish_19_0_16.py CadernoBiblicoPro
       - name: Refinar ações de pregação e retirar devocional (integração corrigida)
         run: python3 updates/sermon_actions_19_0_17.py CadernoBiblicoPro
-      - name: Modernizar aparência e privacidade
+      - name: Modernizar aparência e privacidade (inicialização corrigida)
         run: python3 updates/settings_polish_19_0_17.py CadernoBiblicoPro
       - name: Integrar estudo contextual e diário
         run: python3 updates/contextual_study_19_0_17.py CadernoBiblicoPro
