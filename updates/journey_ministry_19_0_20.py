@@ -136,3 +136,21 @@ edit(root/'app/build.gradle',[("versionCode 64; versionName '19.0.19'","versionC
 edit(root/'tests/seventeen_candidate.py',[("c.version(build)=='19.0.19'","c.version(build)=='19.0.20'")])
 edit(pkg/'LibrarySafety.java',[('Caderno Bíblico Pro 19.0.19','Caderno Bíblico Pro 19.0.20')])
 print('19.0.20: jornada, notificações, agenda vinculada, anexos EBD, preparação e Pix.')
+
+# Exercise the actual new screens and conservative reference parsing on Android.
+p=root/'app/src/androidTest/java/br/com/cadernobiblico/pro/LibrarySmoke.java'
+edit(p,[('"Personal Bible returns to origin");','''"Personal Bible returns to origin");
+   ui(()->{a.home();return null;});waitForIdleSync();
+   check(ui(()->a.root.findViewWithTag("journey-open")!=null&&a.root.findViewWithTag("journey-notifications")!=null),"Home exposes journey and notifications");
+   long attendance=ui(()->(long)Journey.days(a.store).size());
+   ui(()->{Journey.visit(a);Journey.visit(a);return null;});waitForIdleSync();
+   check(ui(()->Journey.days(a.store).size()==attendance&&attendance>=1),"Attendance counts a date only once");
+   ui(()->{a.root.findViewWithTag("journey-open").performClick();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("journey")),"Journey screen opens");
+   ui(()->{a.onBackPressed();a.root.findViewWithTag("journey-notifications").performClick();return null;});waitForIdleSync();
+   check(ui(()->a.screen.equals("journeyNotifications")),"Notification center opens");
+   PersonalBible.Parser structured=new PersonalBible.Parser();
+   structured.structuredPage("Gênesis 1\\\\n1 Primeiro versículo\\\\n2 Segundo versículo");
+   check(structured.rows.size()==2,"Structured chapter heading parser");
+   check(ui(()->ProjectSupport.available(a.getResources().getBoolean(R.bool.project_support_enabled),a.getString(R.string.project_support_pix_key),a.getString(R.string.project_support_recipient))),"Contribution resources are configured");
+   ui(()->{a.home();return null;});waitForIdleSync();''')])
